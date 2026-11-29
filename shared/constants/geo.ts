@@ -7,6 +7,7 @@ export const MAP_MAX_CELLS = 9;
 /** The geohash standard: 32 characters, so 5 bits each, taken from two axes in turn. */
 export const GEOHASH_ALPHABET = '0123456789bcdefghjkmnpqrstuvwxyz';
 export const GEOHASH_AXES = 2;
+export const BINARY_RADIX = 2;
 
 export const MAX_LATITUDE = 90;
 export const MAX_LONGITUDE = 180;

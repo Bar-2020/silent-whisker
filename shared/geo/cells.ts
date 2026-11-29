@@ -1,4 +1,5 @@
 import {
+  BINARY_RADIX,
   GEOHASH_ALPHABET,
   GEOHASH_AXES,
   GEO_CELL_LENGTH,
@@ -26,12 +27,12 @@ const columnOf = (lng: number) => indexOf(lng, MAX_LONGITUDE, COLUMN_BITS);
 const rowOf = (lat: number) => indexOf(lat, MAX_LATITUDE, ROW_BITS);
 
 function hashOf(column: number, row: number): string {
-  const columnBits = column.toString(GEOHASH_AXES).padStart(COLUMN_BITS, '0');
-  const rowBits = row.toString(GEOHASH_AXES).padStart(ROW_BITS, '0');
+  const columnBits = column.toString(BINARY_RADIX).padStart(COLUMN_BITS, '0');
+  const rowBits = row.toString(BINARY_RADIX).padStart(ROW_BITS, '0');
   const bits = Array.from(columnBits, (bit, i) => bit + rowBits.charAt(i)).join('');
   return Array.from({ length: GEO_CELL_LENGTH }, (_, i) => {
     const group = bits.slice(i * BITS_PER_CHAR, (i + 1) * BITS_PER_CHAR);
-    return GEOHASH_ALPHABET.charAt(parseInt(group, GEOHASH_AXES));
+    return GEOHASH_ALPHABET.charAt(parseInt(group, BINARY_RADIX));
   }).join('');
 }
 
