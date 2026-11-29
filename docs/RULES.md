@@ -43,6 +43,7 @@ proposed values that live in `shared/constants/` (see [DECISIONS.md](DECISIONS.m
 | R-38 | A member can remove their own cat photo, comment or chat message at any time, also while chat-restricted. It becomes `removed` (R-07) and disappears for everyone; a removed photo takes its likes and comments with it (D-80). | Lambda |
 | R-39 | A spot photo is accepted only when the phone is within 150 m of the spot at upload (accuracy 50 m or better) and the upload is the caller's own and backs no other photo. Only the spot's creator or an admin can add or replace it: an admin's applies once the check passes, a creator's waits for an admin and the old photo stays; a replaced photo is kept, never deleted (D-125, D-129, D-130). | Lambda |
 | R-40 | Every write action has its own daily limit per member, admins included, on top of the daily writes (table in [API.md](API.md#daily-limits)). Over a limit the request is refused with `DAILY_LIMIT` and nothing is saved (D-131). | Lambda |
+| R-41 | Every spot has a name of 1 to 60 characters; a new custom spot or a rename without one is refused, and names need not be unique (D-142). | Lambda |
 
 ## Proof checks (R-09)
 
