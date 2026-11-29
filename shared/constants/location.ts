@@ -14,3 +14,12 @@ export const GEOLOCATION_ERROR_CODES = {
   POSITION_UNAVAILABLE: 2,
   TIMEOUT: 3,
 } as const;
+
+/** A phone position vaguer than this proves nothing (D-25). */
+export const LOCATION_MAX_ACCURACY_M = 50;
+
+/** A custom spot is shown to a member whose phone is this close; exactly this far is in (R-03, D-92). */
+export const SPOT_VISIBILITY_RADIUS_M = 150;
+
+/** The list of spots to feed reaches this far; exactly this far is in (D-103). */
+export const FEED_LIST_RADIUS_M = 2000;
