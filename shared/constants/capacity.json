@@ -1,5 +1,8 @@
 {
   "daily_usage_counters": { "read": 1, "write": 3 },
   "geocode_cache": { "read": 1, "write": 1 },
+  "spots": { "read": 1, "write": 1 },
+  "spots_geo_cell_index": { "read": 4, "write": 1 },
+  "spots_status_index": { "read": 1, "write": 1 },
   "users": { "read": 1, "write": 1 }
 }
