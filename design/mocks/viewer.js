@@ -677,7 +677,7 @@
   const el = (id) => document.getElementById(id);
 
   function segment(host, options, key) {
-    host.innerHTML = '';
+    host.replaceChildren();
     options.forEach(([value, label]) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -703,7 +703,7 @@
 
   function renderList() {
     const list = el('list');
-    list.innerHTML = '';
+    list.replaceChildren();
     let index = 0;
     CATALOGUE.forEach((group) => {
       const heading = document.createElement('h2');
@@ -755,7 +755,7 @@
     el('caption-title').textContent = `${item.title}: ${stateLabel}`;
     el('caption-detail').textContent = item.note;
     const questions = el('caption-questions');
-    questions.innerHTML = '';
+    questions.replaceChildren();
     item.q.forEach((number) => {
       const chip = document.createElement('span');
       chip.className = 'tag tag--pending';
