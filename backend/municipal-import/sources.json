@@ -1,0 +1,53 @@
+[
+  {
+    "id": "tel-aviv",
+    "municipality": { "he": "תל אביב-יפו", "en": "Tel Aviv-Yafo" },
+    "kind": "arcgis",
+    "url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/800",
+    "fields": { "address": "address" },
+    "permission": "unknown",
+    "last_checked": "2026-11-29"
+  },
+  {
+    "id": "jerusalem",
+    "municipality": { "he": "ירושלים", "en": "Jerusalem" },
+    "kind": "none",
+    "permission": "unknown",
+    "last_checked": "2026-11-19"
+  },
+  {
+    "id": "ramat-hasharon",
+    "municipality": { "he": "רמת השרון", "en": "Ramat HaSharon" },
+    "kind": "none",
+    "permission": "unknown",
+    "last_checked": "2026-10-14"
+  },
+  {
+    "id": "rishon-lezion",
+    "municipality": { "he": "ראשון לציון", "en": "Rishon LeZion" },
+    "kind": "none",
+    "permission": "unknown",
+    "last_checked": "2026-10-14"
+  },
+  {
+    "id": "rehovot",
+    "municipality": { "he": "רחובות", "en": "Rehovot" },
+    "kind": "none",
+    "permission": "unknown",
+    "last_checked": "2026-10-14"
+  },
+  {
+    "id": "givatayim",
+    "municipality": { "he": "גבעתיים", "en": "Givatayim" },
+    "kind": "none",
+    "permission": "unknown",
+    "last_checked": "2026-10-14"
+  },
+  {
+    "id": "haifa",
+    "municipality": { "he": "חיפה", "en": "Haifa" },
+    "kind": "none",
+    "permission": "unknown",
+    "last_checked": "2026-10-14"
+  }
+]
