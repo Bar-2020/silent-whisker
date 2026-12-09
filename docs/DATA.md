@@ -59,11 +59,11 @@ allowance. Units in use: read 9 and write 8 of 25 now (`users`, `daily_usage_cou
   `last_watered_at`, `food_empty_at`, `water_empty_at`, `active` and the thresholds in
   `shared/constants/`. The server computes the same colours at request time for R-03. No server job.
 - The geo and spot functions the server and the app both run, so they cannot disagree (D-47):
-  - `distanceMeters(a, b)` (`shared/geo/distance.ts`): points are `{ lat, lng }`.
+  - `greatCircleDistanceMeters(a, b)` (`shared/geo/great-circle-distance.ts`): points are `{ lat, lng }`.
   - `itmToPoint(x, y)` (`shared/geo/itm.ts`): Israeli grid easting and northing in metres to `{ lat, lng }`.
-  - `cellOf(point)`, `cellsCoveringBox(box)` (`shared/geo/cells.ts`): the box is `mapBoxSchema` `{ south, west, north, east }`, which refuses a number that is not finite or in range and an inverted box (so one over the date line). `cellOf` answers a string, `cellsCoveringBox` the list of strings, or `undefined` above the cell limit (`AREA_TOO_LARGE`).
-  - `needColors(spot, now)` (`shared/spots/need-colors.ts`): from the five time and amount fields above (an unset one is absent in a row and null in an answer), `{ food, water, worst }`; `now` is a `Date`.
-  - `canSeeSpot(spot, viewer, now)` (`shared/spots/can-see-spot.ts`): `spot` is the fields of the answer it reads (`spot_status`, `data_source`, `reviewed_at`, `lat`, `lng`, `active`, the timers), `viewer` is `{ isCreator, isAdmin, position?: { lat, lng, accuracy_m? } }`; true or false (R-03, R-27).
+  - `geoCellOfPoint(point)`, `geoCellsCoveringMapBox(box)` (`shared/geo/geo-cells.ts`): the box is `mapBoxSchema` `{ south, west, north, east }`, which refuses a number that is not finite or in range and an inverted box (so one over the date line). `geoCellOfPoint` answers a string, `geoCellsCoveringMapBox` the list of strings, or `undefined` above the cell limit (`AREA_TOO_LARGE`).
+  - `spotNeedColors(spot, now)` (`shared/spots/spot-need-colors.ts`): from the five time and amount fields above (an unset one is absent in a row and null in an answer), `{ food, water, worst }`; `now` is a `Date`.
+  - `canMemberSeeSpot(spot, viewer, now)` (`shared/spots/can-member-see-spot.ts`): `spot` is the fields of the answer it reads (`spot_status`, `data_source`, `reviewed_at`, `lat`, `lng`, `active`, the timers), `viewer` is `{ isCreator, isAdmin, position?: { lat, lng, accuracy_m? } }`; true or false (R-03, R-27).
 - Feed: approved cats by `geo_cell` around the member's cell, from the last 7 days, minus the photo ids the app sends as already seen, sorted by `like_count` then newest, 20 a page; when nothing unseen is left, the seen ones again (D-45, R-29). Never part of the map answers.
 - Cat alerts: by `geo_cell` for the viewport, filtered by R-24, exact point (D-47); the past-alerts list is the ones whose `expires_at` fell in the last 7 days and were not resolved (R-24).
 - Spot page: `care_logs` (counted ones only, R-09), `cat_posts`, `spot_chat_messages` by `spot_id`, newest first. Cat page: `cat_post_comments` by `cat_id`.

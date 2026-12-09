@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { GEO_CELL_LENGTH } from '../../../shared/constants/geo';
-import { FEED_AMOUNTS, POINT_PRECISIONS } from '../../../shared/constants/spot';
+import { FEEDING_AMOUNTS, POINT_PRECISIONS } from '../../../shared/constants/spot';
 import { spotBaseSchema, utcTimeSchema } from '../../../shared/schemas/spot.schema';
 
 /** One row of the `spots` table (docs/DATA.md). */
@@ -17,7 +17,7 @@ export const spotRowSchema = spotBaseSchema.extend({
   point_precision: z.enum(POINT_PRECISIONS).optional(),
   reviewed_at: utcTimeSchema.optional(),
   last_fed_at: utcTimeSchema.optional(),
-  last_fed_amount: z.enum(FEED_AMOUNTS).optional(),
+  last_fed_amount: z.enum(FEEDING_AMOUNTS).optional(),
   last_watered_at: utcTimeSchema.optional(),
   food_empty_at: utcTimeSchema.optional(),
   water_empty_at: utcTimeSchema.optional(),

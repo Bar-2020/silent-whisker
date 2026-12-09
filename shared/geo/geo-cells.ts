@@ -8,7 +8,7 @@ import {
   MAX_LONGITUDE,
 } from '../constants/geo';
 import type { MapBox } from '../schemas/spot.schema';
-import type { Point } from './distance';
+import type { GeoPoint } from './great-circle-distance';
 
 // A geohash cell is a square in a grid: its string is the column and row bits taken in turn,
 // longitude first. Working with column and row numbers lets one rounding rule decide both which
@@ -37,13 +37,13 @@ function hashOf(column: number, row: number): string {
 }
 
 /** The `geo_cell` of a point. */
-export const cellOf = ({ lat, lng }: Point): string => hashOf(columnOf(lng), rowOf(lat));
+export const geoCellOfPoint = ({ lat, lng }: GeoPoint): string => hashOf(columnOf(lng), rowOf(lat));
 
 const range = (from: number, to: number): number[] =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 /** Every cell the box touches, or `undefined` above the limit (`AREA_TOO_LARGE`, D-121). */
-export function cellsCoveringBox({ south, west, north, east }: MapBox): string[] | undefined {
+export function geoCellsCoveringMapBox({ south, west, north, east }: MapBox): string[] | undefined {
   const [left, right] = [columnOf(west), columnOf(east)];
   const [bottom, top] = [rowOf(south), rowOf(north)];
   // Counted before any list is made: a box of the whole world has millions of cells.

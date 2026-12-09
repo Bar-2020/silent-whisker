@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_LATITUDE, MAX_LONGITUDE } from '../constants/geo';
-import { FEED_AMOUNTS, POINT_PRECISIONS, SPOT_STATUSES } from '../constants/spot';
+import { FEEDING_AMOUNTS, POINT_PRECISIONS, SPOT_STATUSES } from '../constants/spot';
 
 const latitude = z.number().min(-MAX_LATITUDE).max(MAX_LATITUDE);
 const longitude = z.number().min(-MAX_LONGITUDE).max(MAX_LONGITUDE);
@@ -39,7 +39,7 @@ export const spotSchema = spotBaseSchema.extend({
   /** Whether a kittens report is still active, decided by the server (R-35). */
   kittens_seen: z.boolean(),
   last_fed_at: utcTimeSchema.nullable(),
-  last_fed_amount: z.enum(FEED_AMOUNTS).nullable(),
+  last_fed_amount: z.enum(FEEDING_AMOUNTS).nullable(),
   last_watered_at: utcTimeSchema.nullable(),
   food_empty_at: utcTimeSchema.nullable(),
   water_empty_at: utcTimeSchema.nullable(),

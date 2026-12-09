@@ -1,7 +1,7 @@
 import { EARTH_RADIUS_M, MAX_LONGITUDE } from '../constants/geo';
 
 /** A point on the Earth, in degrees. */
-export interface Point {
+export interface GeoPoint {
   readonly lat: number;
   readonly lng: number;
 }
@@ -12,7 +12,7 @@ const radians = (degrees: number): number => (degrees * Math.PI) / MAX_LONGITUDE
  * The great-circle distance. This form (not the arc cosine one) stays exact for points a metre
  * apart, which the 150 m rule needs, and for points on both sides of the date line or by a pole.
  */
-export function distanceMeters(from: Point, to: Point): number {
+export function greatCircleDistanceMeters(from: GeoPoint, to: GeoPoint): number {
   const lat1 = radians(from.lat);
   const lat2 = radians(to.lat);
   const turn = radians(to.lng - from.lng);
