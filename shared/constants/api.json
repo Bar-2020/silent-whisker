@@ -6,5 +6,6 @@
   },
   "lambda": { "memory_mb": 256, "timeout_seconds": 10, "log_retention_days": 30 },
   "update_profile": { "timeout_seconds": 20 },
-  "update_cities": { "timeout_seconds": 60, "schedule": "cron(0 3 1 * ? *)" }
+  "update_cities": { "timeout_seconds": 60, "schedule": "cron(0 3 1 * ? *)" },
+  "municipal_import": { "timeout_seconds": 900, "schedule": "cron(0 3 2 * ? *)" }
 }

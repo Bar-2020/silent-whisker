@@ -24,3 +24,12 @@ export type UpdateProfileSettings = z.infer<typeof updateProfileSettings>;
 
 /** The two settings that name the text moderation guardrail (infra/app/text-moderation.tf). */
 export type GuardrailSettings = Pick<UpdateProfileSettings, 'GUARDRAIL_ID' | 'GUARDRAIL_VERSION'>;
+
+/** The monthly import of the cities' feeding stations (docs/SOURCES.md). */
+export const municipalImportSettings = z.object({
+  SPOTS_TABLE: setting,
+  IMPORT_BUCKET: setting,
+  GEOCODE_CACHE_TABLE: setting,
+  COUNTERS_TABLE: setting,
+});
+export type MunicipalImportSettings = z.infer<typeof municipalImportSettings>;

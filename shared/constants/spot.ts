@@ -29,3 +29,6 @@ export const MS_PER_HOUR = 60 * 60 * 1000;
 
 /** The creator still sees a rejected spot this long after `reviewed_at` (D-118). */
 export const REJECTED_SPOT_VISIBLE_MS = 7 * 24 * MS_PER_HOUR;
+
+/** A spot's name, in characters (R-41, D-142). */
+export const SPOT_NAME_MAX_LENGTH = 60;
