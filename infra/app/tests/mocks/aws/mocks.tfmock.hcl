@@ -45,3 +45,7 @@ mock_resource "aws_sns_topic" {
 mock_resource "aws_lambda_function" {
   defaults = { arn = "arn:aws:lambda:eu-north-1:123456789012:function:silent-whisker-mock" }
 }
+
+mock_resource "aws_cloudwatch_event_rule" {
+  defaults = { arn = "arn:aws:events:eu-north-1:123456789012:rule/silent-whisker-mock" }
+}
