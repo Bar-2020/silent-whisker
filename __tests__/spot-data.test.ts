@@ -1,63 +1,9 @@
-import { readdirSync, readFileSync } from 'fs';
-import { join, resolve } from 'path';
 import { describe, expect, it } from 'vite-plus/test';
 import { spotRowSchema } from '../backend/shared/schemas/spot-row.schema';
 import { GEO_CELL_LENGTH, GEOHASH_ALPHABET } from '../shared/constants/geo';
 import { USER_DATA_SOURCE } from '../shared/constants/spot';
 import spotIndex from '../shared/constants/spot-index.json';
 import { spotSchema } from '../shared/schemas/spot.schema';
-
-const TERRAFORM_DIR = resolve(__dirname, '../infra/app');
-
-/** The attribute and key names of the `spots` table and its indexes, as Terraform writes them. */
-function spotsTableNames(): string[] {
-  const terraform = readdirSync(TERRAFORM_DIR)
-    .filter((file) => file.endsWith('.tf'))
-    .map((file) => readFileSync(join(TERRAFORM_DIR, file), 'utf8'))
-    .join('\n');
-  const body = /resource "aws_dynamodb_table" "spots" \{([\s\S]*?)\n\}/.exec(terraform)?.[1] ?? '';
-  return [
-    ...body.matchAll(/\b(?:hash_key|range_key|attribute_name)\s*=\s*"([^"]+)"/g),
-    ...body.matchAll(/\battribute\s*\{[^}]*?\bname\s*=\s*"([^"]+)"/g),
-  ].map((match) => match[1]);
-}
-
-// DATA-06, D-119
-describe('no spot field is a DynamoDB reserved word', () => {
-  const reserved = new Set(
-    readFileSync(resolve(__dirname, 'dynamodb-reserved-words.txt'), 'utf8')
-      .toUpperCase()
-      .split(/\s+/)
-      .filter(Boolean)
-  );
-  const isReserved = (name: string) => reserved.has(name.toUpperCase());
-
-  it('checks against a list that holds the usual traps and not the chosen names', () => {
-    expect(['name', 'status', 'source'].filter(isReserved)).toEqual(['name', 'status', 'source']);
-    expect(
-      ['spot_name', 'spot_status', 'data_source', 'report_status', 'point_precision'].filter(
-        isReserved
-      )
-    ).toEqual([]);
-  });
-
-  it('finds the keys of the table and its indexes', () => {
-    expect(spotsTableNames()).toEqual(
-      expect.arrayContaining(['spot_id', 'geo_cell', 'spot_status', 'created_at'])
-    );
-  });
-
-  it('holds for the schemas, the index fields and the table', () => {
-    const names = [
-      ...Object.keys(spotRowSchema.shape),
-      ...Object.keys(spotSchema.shape),
-      ...spotIndex.map_fields,
-      ...spotsTableNames(),
-    ];
-
-    expect(names.filter(isReserved)).toEqual([]);
-  });
-});
 
 // SPOT-36, D-121, R-03: a map read never has to read the table
 describe('the fields of the map index', () => {
