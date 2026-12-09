@@ -8,10 +8,10 @@ import {
 import {
   FOOD_WINDOW_HOURS,
   MS_PER_HOUR,
-  ORANGE_FROM_SHARE,
-  REJECTED_SPOT_VISIBLE_MS,
+  ORANGE_FROM_WINDOW_FRACTION,
+  REJECTED_SPOT_CREATOR_VISIBLE_MS,
   SPOT_STATUSES,
-  USER_DATA_SOURCE,
+  CUSTOM_SPOT_DATA_SOURCE,
   WATER_WINDOW_HOURS,
 } from '../constants/spot';
 import type { Spot } from '../schemas/spot.schema';
@@ -70,7 +70,7 @@ const GREEN: SpotTimers = {
 };
 const ORANGE: SpotTimers = {
   ...GREEN,
-  last_fed_at: hoursAgo(FOOD_WINDOW_HOURS.full * ORANGE_FROM_SHARE),
+  last_fed_at: hoursAgo(FOOD_WINDOW_HOURS.full * ORANGE_FROM_WINDOW_FRACTION),
 };
 const RED: SpotTimers = { ...GREEN, last_fed_at: hoursAgo(FOOD_WINDOW_HOURS.full + 1) };
 const THIRSTY: SpotTimers = { ...GREEN, last_watered_at: hoursAgo(WATER_WINDOW_HOURS + 1) };
@@ -79,9 +79,9 @@ const BASE: SeenSpot = {
   ...GREEN,
   spot_name: 'רחוב הרצל',
   spot_status: 'approved',
-  data_source: USER_DATA_SOURCE,
+  data_source: CUSTOM_SPOT_DATA_SOURCE,
   // Approved long ago: the 7 days are for a rejection only
-  reviewed_at: msAgo(REJECTED_SPOT_VISIBLE_MS + REJECTED_SPOT_VISIBLE_MS),
+  reviewed_at: msAgo(REJECTED_SPOT_CREATOR_VISIBLE_MS + REJECTED_SPOT_CREATOR_VISIBLE_MS),
   ...HERE,
   active: true,
 };
@@ -166,8 +166,8 @@ const approved = [
 
 // SPOT-34: a rejection a second inside the 7 days and a second past them
 const REJECTED: Partial<SeenSpot> = { ...RED, spot_status: 'rejected' };
-const STILL_SHOWN_AT = msAgo(REJECTED_SPOT_VISIBLE_MS - MS_PER_SECOND);
-const GONE_AT = msAgo(REJECTED_SPOT_VISIBLE_MS + MS_PER_SECOND);
+const STILL_SHOWN_AT = msAgo(REJECTED_SPOT_CREATOR_VISIBLE_MS - MS_PER_SECOND);
+const GONE_AT = msAgo(REJECTED_SPOT_CREATOR_VISIBLE_MS + MS_PER_SECOND);
 const rejectedAges = [
   ...custom('rejected, still in time', { ...REJECTED, reviewed_at: STILL_SHOWN_AT }, [1, 0, 0, 0]),
   ...custom('rejected, time over', { ...REJECTED, reviewed_at: GONE_AT }, [0, 0, 0, 0]),

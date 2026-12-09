@@ -2,15 +2,15 @@ import {
   FOOD_WINDOW_HOURS,
   MS_PER_HOUR,
   NEED_COLORS,
-  ORANGE_FROM_SHARE,
+  ORANGE_FROM_WINDOW_FRACTION,
   WATER_WINDOW_HOURS,
 } from '../constants/spot';
 import type { Spot } from '../schemas/spot.schema';
 
-export type NeedColor = (typeof NEED_COLORS)[number];
+export type SpotNeedColor = (typeof NEED_COLORS)[number];
 
 /** A stored row leaves an unset time out; an answer carries it as null. */
-export type SpotTimers = Partial<
+export type SpotSupplyTimes = Partial<
   Pick<
     Spot,
     'last_fed_at' | 'last_fed_amount' | 'last_watered_at' | 'food_empty_at' | 'water_empty_at'
@@ -25,23 +25,23 @@ interface NeedState {
   readonly hasData: boolean;
 }
 
-function colorOf({ lastAt, emptyAt, windowHours, hasData }: NeedState, now: Date): NeedColor {
+function colorOf({ lastAt, emptyAt, windowHours, hasData }: NeedState, now: Date): SpotNeedColor {
   // "Was empty" holds until the next counted log (D-19).
   if (emptyAt && (!lastAt || Date.parse(emptyAt) > Date.parse(lastAt))) return 'red';
   if (!lastAt) return hasData ? 'red' : 'grey';
-  const share = (now.getTime() - Date.parse(lastAt)) / (windowHours * MS_PER_HOUR);
-  if (share >= 1) return 'red';
-  return share >= ORANGE_FROM_SHARE ? 'orange' : 'green';
+  const windowFractionUsed = (now.getTime() - Date.parse(lastAt)) / (windowHours * MS_PER_HOUR);
+  if (windowFractionUsed >= 1) return 'red';
+  return windowFractionUsed >= ORANGE_FROM_WINDOW_FRACTION ? 'orange' : 'green';
 }
 
-const moreUrgent = (a: NeedColor, b: NeedColor): NeedColor =>
+const moreUrgent = (a: SpotNeedColor, b: SpotNeedColor): SpotNeedColor =>
   NEED_COLORS.indexOf(a) >= NEED_COLORS.indexOf(b) ? a : b;
 
 /** The colours of a spot's food and water, and the one its marker takes (D-14, D-17). */
-export function needColors(
-  spot: SpotTimers,
+export function spotNeedColors(
+  spot: SpotSupplyTimes,
   now: Date
-): { food: NeedColor; water: NeedColor; worst: NeedColor } {
+): { food: SpotNeedColor; water: SpotNeedColor; worst: SpotNeedColor } {
   const hasData = Boolean(spot.last_fed_at ?? spot.last_watered_at);
   const food = colorOf(
     {

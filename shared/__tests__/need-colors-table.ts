@@ -2,7 +2,7 @@ import { MS_PER_SECOND } from '../constants/cost';
 import {
   FOOD_WINDOW_HOURS,
   MS_PER_HOUR,
-  ORANGE_FROM_SHARE,
+  ORANGE_FROM_WINDOW_FRACTION,
   WATER_WINDOW_HOURS,
   type NEED_COLORS,
 } from '../constants/spot';
@@ -57,7 +57,7 @@ const SUPPLIED: SpotTimers = {
 /** The four ages of SPOT-06 around the two changes of colour of one window. */
 function edges(windowHours: number): [string, string, NeedColor][] {
   const red = windowHours * MS_PER_HOUR;
-  const orange = red * ORANGE_FROM_SHARE;
+  const orange = red * ORANGE_FROM_WINDOW_FRACTION;
   return [
     ['a second before orange', msAgo(orange - MS_PER_SECOND), 'green'],
     ['where orange starts', msAgo(orange), 'orange'],
@@ -84,9 +84,9 @@ const waterEdges = edges(WATER_WINDOW_HOURS).map(([when, at, colour]): NeedColor
   worst: colour,
 }));
 
-const FOOD_ORANGE_AT = hoursAgo(FOOD_WINDOW_HOURS.full * ORANGE_FROM_SHARE);
+const FOOD_ORANGE_AT = hoursAgo(FOOD_WINDOW_HOURS.full * ORANGE_FROM_WINDOW_FRACTION);
 const FOOD_RED_AT = hoursAgo(FOOD_WINDOW_HOURS.full + 1);
-const WATER_ORANGE_AT = hoursAgo(WATER_WINDOW_HOURS * ORANGE_FROM_SHARE);
+const WATER_ORANGE_AT = hoursAgo(WATER_WINDOW_HOURS * ORANGE_FROM_WINDOW_FRACTION);
 const WATER_RED_AT = hoursAgo(WATER_WINDOW_HOURS + 1);
 
 export const NEED_COLOR_CASES: NeedColorCase[] = [

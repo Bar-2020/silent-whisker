@@ -9,8 +9,8 @@ import {
   MAX_LONGITUDE,
 } from '../shared/constants/geo';
 import { FEED_LIST_RADIUS_M } from '../shared/constants/location';
-import { cellOf, cellsCoveringBox } from '../shared/geo/cells';
-import { distanceMeters } from '../shared/geo/distance';
+import { geoCellOfPoint, geoCellsCoveringMapBox } from '../shared/geo/geo-cells';
+import { greatCircleDistanceMeters } from '../shared/geo/great-circle-distance';
 import { mapBoxSchema, type MapBox } from '../shared/schemas/spot.schema';
 
 interface Point {
@@ -44,12 +44,12 @@ const rowOf = (lat: number) => Math.floor((lat + MAX_LATITUDE) / CELL_HEIGHT);
 const columnOf = (lng: number) => Math.floor((lng + MAX_LONGITUDE) / CELL_WIDTH);
 
 const cellsOf = (box: MapBox): string[] | undefined => {
-  const cells = cellsCoveringBox(box);
+  const cells = geoCellsCoveringMapBox(box);
   return cells === undefined ? undefined : [...cells];
 };
 
 // SPOT-01, R-03, R-09
-describe('distanceMeters', () => {
+describe('greatCircleDistanceMeters', () => {
   const TOLERANCE_M = 2;
 
   function reference(a: Point, b: Point) {
@@ -66,24 +66,26 @@ describe('distanceMeters', () => {
   }
 
   function agrees(a: Point, b: Point) {
-    const there = distanceMeters(a, b);
+    const there = greatCircleDistanceMeters(a, b);
     const label = JSON.stringify([a, b]);
     expect(there, label).toBeGreaterThanOrEqual(0);
     expect(Math.abs(there - reference(a, b)), label).toBeLessThanOrEqual(TOLERANCE_M);
-    expect(Math.abs(there - distanceMeters(b, a)), label).toBeLessThanOrEqual(TOLERANCE_M);
+    expect(Math.abs(there - greatCircleDistanceMeters(b, a)), label).toBeLessThanOrEqual(
+      TOLERANCE_M
+    );
   }
 
   const home = { lat: 32.0853, lng: 34.7818 };
 
   it('is zero from a point to itself', () => {
-    expect(distanceMeters(home, home)).toBeCloseTo(0);
+    expect(greatCircleDistanceMeters(home, home)).toBeCloseTo(0);
   });
 
   it('sees two points a metre apart', () => {
     const next = { lat: home.lat + 1 / METRES_PER_DEGREE, lng: home.lng };
 
     agrees(home, next);
-    expect(distanceMeters(home, next)).toBeGreaterThan(0);
+    expect(greatCircleDistanceMeters(home, next)).toBeGreaterThan(0);
   });
 
   it.each([
@@ -116,8 +118,10 @@ describe('distanceMeters', () => {
 });
 
 // D-121: `geo_cell` is the geohash cut to a constant length (the published example point)
-it('cellOf is the standard geohash cut to the cell length', () => {
-  expect(cellOf({ lat: 57.64911, lng: 10.40744 })).toBe('u4pruydqqvj'.slice(0, GEO_CELL_LENGTH));
+it('geoCellOfPoint is the standard geohash cut to the cell length', () => {
+  expect(geoCellOfPoint({ lat: 57.64911, lng: 10.40744 })).toBe(
+    'u4pruydqqvj'.slice(0, GEO_CELL_LENGTH)
+  );
 });
 
 // SPOT-10, R-03, D-121
@@ -142,7 +146,7 @@ describe('boxes that are refused or at the end of the world', () => {
   it('the schema takes a box over the cell limit, which then has no cell list', () => {
     const country = mapBoxSchema.parse(COUNTRY);
 
-    expect(cellsCoveringBox(country)).toBeUndefined();
+    expect(geoCellsCoveringMapBox(country)).toBeUndefined();
   });
 
   it('refuses the whole world without listing it', () => {
@@ -153,7 +157,7 @@ describe('boxes that are refused or at the end of the world', () => {
       east: MAX_LONGITUDE,
     });
 
-    expect(cellsCoveringBox(world)).toBeUndefined();
+    expect(geoCellsCoveringMapBox(world)).toBeUndefined();
   });
 
   it.each([
@@ -164,8 +168,8 @@ describe('boxes that are refused or at the end of the world', () => {
 
     expect(cells.length).toBeGreaterThan(0);
     expect(new Set(cells).size).toBe(cells.length);
-    expect(cells).toContain(cellOf({ lat: box.south, lng: box.west }));
-    expect(cells).toContain(cellOf({ lat: box.north, lng: box.east }));
+    expect(cells).toContain(geoCellOfPoint({ lat: box.south, lng: box.west }));
+    expect(cells).toContain(geoCellOfPoint({ lat: box.north, lng: box.east }));
     for (const cell of cells) expect(cell).toHaveLength(GEO_CELL_LENGTH);
   });
 });
@@ -191,7 +195,7 @@ describe('the cell limit', () => {
     });
     const expected = Array.from({ length: rows }, (_, row) =>
       Array.from({ length: columns }, (__, column) =>
-        cellOf({ lat: latAt(ROW + row + 0.5), lng: lngAt(COLUMN + column + 0.5) })
+        geoCellOfPoint({ lat: latAt(ROW + row + 0.5), lng: lngAt(COLUMN + column + 0.5) })
       )
     ).flat();
     expect(new Set(expected).size).toBe(count);
@@ -238,7 +242,11 @@ describe('the cells of a box against a brute-force filter', () => {
     const cells = cellsOf(mapBoxSchema.parse(box));
     expect(cells, label).toBeDefined();
 
-    const placed = spots.map((spot, id) => ({ id, cell: cellOf(spot), in: inside(box, spot) }));
+    const placed = spots.map((spot, id) => ({
+      id,
+      cell: geoCellOfPoint(spot),
+      in: inside(box, spot),
+    }));
     const answer = (cells ?? [])
       .flatMap((cell) => placed.filter((spot) => spot.cell === cell))
       .filter((spot) => spot.in)
@@ -319,7 +327,7 @@ describe('the box of the list radius', () => {
     }));
 
     const refused = [...towns, ...corners, ...anywhere].filter(
-      (point) => cellsCoveringBox(mapBoxSchema.parse(listBox(point))) === undefined
+      (point) => geoCellsCoveringMapBox(mapBoxSchema.parse(listBox(point))) === undefined
     );
 
     expect(refused).toEqual([]);

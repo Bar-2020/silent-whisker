@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { spotRowSchema } from '../backend/shared/schemas/spot-row.schema';
 import { GEO_CELL_LENGTH, GEOHASH_ALPHABET } from '../shared/constants/geo';
-import { USER_DATA_SOURCE } from '../shared/constants/spot';
+import { CUSTOM_SPOT_DATA_SOURCE } from '../shared/constants/spot';
 import spotIndex from '../shared/constants/spot-index.json';
 import { spotSchema } from '../shared/schemas/spot.schema';
 
@@ -21,8 +21,8 @@ describe('the fields of the map index', () => {
     expect(spotIndex.map_fields.filter((field) => !(field in spotRowSchema.shape))).toEqual([]);
   });
 
-  // `canSeeSpot` reads answer fields and "is the creator", so the answer covers it
-  it('hold every stored field the map answer and canSeeSpot need', () => {
+  // `canMemberSeeSpot` reads answer fields and "is the creator", so the answer covers it
+  it('hold every stored field the map answer and canMemberSeeSpot need', () => {
     const needed = Object.keys(spotSchema.shape)
       .filter((field) => !KEYS.has(field))
       .map((field) => STORED_AS[field] ?? field);
@@ -40,7 +40,7 @@ describe('a spot without a name', () => {
     lat: 32.0853,
     lng: 34.7818,
     active: true,
-    data_source: USER_DATA_SOURCE,
+    data_source: CUSTOM_SPOT_DATA_SOURCE,
     spot_status: 'approved',
   };
   const row = {
