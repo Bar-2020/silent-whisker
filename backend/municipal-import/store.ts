@@ -5,7 +5,7 @@ import type { S3Client } from '@aws-sdk/client-s3';
 import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import bucketKeys from '../../shared/constants/municipal.json';
-import { cellOf } from '../../shared/geo/cells';
+import { geoCellOfPoint } from '../../shared/geo/geo-cells';
 import { municipalSpotsSchema } from '../shared/schemas/municipal-spots.schema';
 import type { MunicipalSpots, StationFeature } from '../shared/schemas/municipal-spots.schema';
 import type { SpotRow } from '../shared/schemas/spot-row.schema';
@@ -54,7 +54,7 @@ export async function writeSpot(
     address: properties.address,
     lat,
     lng,
-    geo_cell: cellOf({ lat, lng }),
+    geo_cell: geoCellOfPoint({ lat, lng }),
     point_precision: properties.precision,
     data_source: properties.source,
     spot_status: properties.status === 'removed' ? 'removed' : 'approved',

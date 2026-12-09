@@ -1,4 +1,4 @@
-import type { Point } from '../../shared/geo/distance';
+import type { GeoPoint } from '../../shared/geo/great-circle-distance';
 import type { GeocodeDeps } from '../shared/geocode.types';
 import type { MunicipalSource } from '../shared/schemas/municipal-source.schema';
 import type { StationFeature } from '../shared/schemas/municipal-spots.schema';
@@ -18,7 +18,7 @@ export interface SourceRow {
 }
 
 /** A good row. */
-export interface Station extends Point {
+export interface Station extends GeoPoint {
   readonly name: string;
   readonly address: string;
   readonly precision: StationFeature['properties']['precision'];
@@ -30,7 +30,7 @@ export interface BadRow {
 }
 
 /** Where a row is, or why it cannot be placed. */
-export type Locate = (row: SourceRow, address: string) => Point | string | Promise<Point | string>;
+export type Locate = (row: SourceRow, address: string) => GeoPoint | string | Promise<GeoPoint | string>;
 
 export interface SourceResult {
   readonly id: string;

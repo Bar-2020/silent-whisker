@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MUNICIPAL_PERMISSIONS } from '../../../shared/constants/municipal';
-import { POINT_PRECISIONS, USER_DATA_SOURCE } from '../../../shared/constants/spot';
+import { POINT_PRECISIONS, CUSTOM_SPOT_DATA_SOURCE } from '../../../shared/constants/spot';
 import { mapBoxSchema } from '../../../shared/schemas/spot.schema';
 
 const text = z.string().trim().min(1);
@@ -10,7 +10,7 @@ const common = {
   id: z
     .string()
     .regex(/^[a-z\d]+(-[a-z\d]+)*$/u)
-    .refine((id) => id !== USER_DATA_SOURCE),
+    .refine((id) => id !== CUSTOM_SPOT_DATA_SOURCE),
   municipality: z.object({ he: text, en: text }),
   permission: z.enum(MUNICIPAL_PERMISSIONS),
   last_checked: z.iso.date(),

@@ -10,8 +10,8 @@ import {
   MUNICIPAL_MAX_DROP_SHARE,
 } from '../../shared/constants/municipal';
 import { SPOT_NAME_MAX_LENGTH } from '../../shared/constants/spot';
-import { distanceMeters } from '../../shared/geo/distance';
-import type { Point } from '../../shared/geo/distance';
+import { greatCircleDistanceMeters } from '../../shared/geo/great-circle-distance';
+import type { GeoPoint } from '../../shared/geo/great-circle-distance';
 import { itmToPoint } from '../../shared/geo/itm';
 import type { MapBox } from '../../shared/schemas/spot.schema';
 import { cellTextSchema, coordinateSchema } from '../shared/schemas/municipal-spots.schema';
@@ -19,11 +19,11 @@ import type { StationFeature } from '../shared/schemas/municipal-spots.schema';
 import type { BadRow, Locate, ReadableSource, SourceRow, Station } from './municipal-import.types';
 
 /** False for a point that is not a number too. */
-export const inBox = ({ lat, lng }: Point, { south, west, north, east }: MapBox): boolean =>
+export const inBox = ({ lat, lng }: GeoPoint, { south, west, north, east }: MapBox): boolean =>
   lat >= south && lat <= north && lng >= west && lng <= east;
 
 /** The row's own point in GPS, or undefined when it has none or it is not in Israel. */
-export function pointOfRow(row: SourceRow, coordinates: 'wgs84' | 'itm'): Point | undefined {
+export function pointOfRow(row: SourceRow, coordinates: 'wgs84' | 'itm'): GeoPoint | undefined {
   const x = coordinateSchema.safeParse(row.x);
   const y = coordinateSchema.safeParse(row.y);
   if (!x.success || !y.success) return undefined;
@@ -38,7 +38,7 @@ function labelOfRow(row: SourceRow): Pick<Station, 'name' | 'address'> | undefin
   return name ? { name, address } : undefined;
 }
 
-const pointKey = ({ lat, lng }: Point): string =>
+const pointKey = ({ lat, lng }: GeoPoint): string =>
   `${lat.toFixed(MUNICIPAL_ID_DECIMALS)},${lng.toFixed(MUNICIPAL_ID_DECIMALS)}`;
 
 /** The good rows as stations, and the others with their number and why. */
@@ -65,7 +65,7 @@ export async function stationsFromRows(
 }
 
 /** Starts with the source's id and has no dot (D-63). */
-function newId(sourceId: string, point: Point, taken: ReadonlySet<string>): string {
+function newId(sourceId: string, point: GeoPoint, taken: ReadonlySet<string>): string {
   let seed = pointKey(point);
   for (;;) {
     const hash = createHash('sha256').update(seed).digest('hex');
@@ -84,7 +84,7 @@ function matchStored(
   const pairs = stations.flatMap((station) =>
     stored.flatMap(({ geometry: { coordinates }, properties: { id } }) => {
       const [lng, lat] = coordinates;
-      const meters = distanceMeters(station, { lat, lng });
+      const meters = greatCircleDistanceMeters(station, { lat, lng });
       return meters < MUNICIPAL_MATCH_DISTANCE_M ? [{ station, id, meters }] : [];
     })
   );
