@@ -37,7 +37,7 @@ The layer is in the second column of every row: the lowest one that can prove th
 | L | What | How | Speed |
 |---|---|---|---|
 | `u` | One function, no I/O: distance, need colours (D-14), expiry sums, validators | Vitest (`npm test`) | ms |
-| `i` | A handler called as a function with a real event and a real database; paid clients faked | Vitest and DynamoDB Local (proposed) | seconds |
+| `i` | A handler called as a function with a real event and a real database; paid clients faked | Vitest and DynamoDB Local (`npm run test:db`, files `*.db.test.ts`, run in CI) | seconds |
 | `c` | A screen or hook in a test DOM, the API faked | Vitest and Testing Library (proposed) | seconds |
 | `e` | The built app in a real browser, against a local server running the real handlers (D-91) | Playwright (proposed) | minutes |
 | `d` | The deployed site and API, read-only, with the owner's test user (D-91) | A script after each deploy | minutes |
@@ -48,7 +48,7 @@ Most backend rows are `i`. The rules (R-10, R-12, R-13, R-17, D-52) rest on **co
 proves which call was made, not that the database refuses the second one. AWS's own serverless testing guide
 says the same: mocked services do not check IAM, quotas or real behaviour, integration tests carry the weight,
 and emulators are used sparingly. DynamoDB Local is the free-tier compromise; a first spike must show it refuses a
-conditional write like the real service. `d` covers the deployed site, read-only (D-91).
+conditional write like the real service (DATA-07, the spike that does). `d` covers the deployed site, read-only (D-91).
 
 ## How a test is written
 

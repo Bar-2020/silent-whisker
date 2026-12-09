@@ -1,0 +1,23 @@
+{
+  "map_fields": [
+    "spot_name",
+    "address",
+    "lat",
+    "lng",
+    "active",
+    "data_source",
+    "spot_status",
+    "point_precision",
+    "reviewed_at",
+    "created_by",
+    "inactive_requested",
+    "photo_key",
+    "photo_awaiting_admin",
+    "last_fed_at",
+    "last_fed_amount",
+    "last_watered_at",
+    "food_empty_at",
+    "water_empty_at",
+    "kittens_seen_at"
+  ]
+}

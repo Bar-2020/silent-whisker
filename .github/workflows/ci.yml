@@ -10,6 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # AWS's own DynamoDB Local, in memory, for `npm run test:db`. Pinned by digest, bumped by hand.
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+        ports:
+          - 8000:8000
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,6 +36,9 @@ jobs:
       # With the `iac` job below this is `npm run verify`, the command the Stop hook and every
       # phase's Verification section refer to.
       - run: npm run verify:code
+
+      # The limits rest on conditional writes, so a real database has to refuse them (D-90).
+      - run: npm run test:db
 
       # Failing here keeps a broken build out of main. The deploy takes this very build, so what
       # ships is what was tested.

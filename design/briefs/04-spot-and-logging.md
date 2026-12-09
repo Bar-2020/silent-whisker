@@ -31,7 +31,8 @@ which opens the cat alert form and returns to the spot.
 **Empty report**: "food is empty" or "water is empty", confirm, one neutral message whether it was
 accepted or refused for any reason (one identical answer).
 
-**New spot form**: optional name, optional photo (from the phone's own picker, resized on the
+**New spot form**: name (required, prefilled from the street in the member's language, D-142),
+optional photo (from the phone's own picker, resized on the
 phone), place by typed address (looked up on submit) or by "use my location" (live, shows how
 good the reading is), a one-line promise about who will see it, a short tip to pick a quiet,
 out-of-the-way place (D-68), submit, then a "waiting for an
