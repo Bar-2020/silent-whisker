@@ -36,3 +36,25 @@ export const municipalImportSettings = z.object({
   COUNTERS_TABLE: setting,
 });
 export type MunicipalImportSettings = z.infer<typeof municipalImportSettings>;
+
+/** The new-spot route (docs/API.md "Create a spot"): the member, the spots, the geocoder's cache and the text check. */
+export const createSpotSettings = z.object({
+  USERS_TABLE: setting,
+  SPOTS_TABLE: setting,
+  COUNTERS_TABLE: setting,
+  GEOCODE_CACHE_TABLE: setting,
+  ALERT_TOPIC_ARN: setting,
+  GUARDRAIL_ID: setting,
+  GUARDRAIL_VERSION: setting,
+});
+export type CreateSpotSettings = z.infer<typeof createSpotSettings>;
+
+/** The hourly re-check job (D-126): no member, so no users table. */
+export const recheckSpotsSettings = z.object({
+  SPOTS_TABLE: setting,
+  COUNTERS_TABLE: setting,
+  ALERT_TOPIC_ARN: setting,
+  GUARDRAIL_ID: setting,
+  GUARDRAIL_VERSION: setting,
+});
+export type RecheckSpotsSettings = z.infer<typeof recheckSpotsSettings>;

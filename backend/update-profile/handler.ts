@@ -18,8 +18,8 @@ import { readSettings } from '../shared/env';
 import {
   isDailyLimitRefusal,
   PROFILE_SAVE,
-  WRITE_BUDGET,
   withMemberLimit,
+  writeBudgetOf,
 } from '../shared/member-limits';
 import type { MemberDay } from '../shared/member-limits';
 import type { CostGuard } from '../shared/metered-call.types';
@@ -28,7 +28,7 @@ import type { UpdateProfileSettings } from '../shared/schemas/settings.schema';
 import type { UserRow, UserRowUpdate } from '../shared/schemas/user-row.schema';
 import { requireLiveMember } from '../shared/session';
 import { buildProfileResponse, parseUserRow } from '../shared/users';
-import { CheckUnavailable, moderateText } from './moderate';
+import { CheckUnavailable, moderateText } from '../shared/moderate-text';
 import { MEMBER_STATUS } from '../../shared/constants/member-status';
 
 // PATCH /api/profile (D-62, D-117): the name is checked on the spot and saved only if the check
@@ -188,7 +188,7 @@ export async function handler(event: ApiEvent): Promise<ApiResult> {
     await requireListedCity(context);
     const saved = await withMemberLimit(
       context,
-      WRITE_BUDGET,
+      writeBudgetOf(user),
       () => saveProfile(context),
       isDailyLimitRefusal
     );

@@ -1,5 +1,6 @@
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { STATUS_FORBIDDEN, STATUS_UNAUTHORIZED } from '../../shared/constants/http';
+import { MEMBER_STATUS } from '../../shared/constants/member-status';
 import { TERMS_VERSION } from '../../shared/constants/profile';
 import { Refusal, refuse, verifiedClaims } from './api';
 import type { ApiEvent } from './api.types';
@@ -38,4 +39,9 @@ export function requireAcceptedTerms({ user }: LiveMember): UserRow {
     throw new Refusal(refuse(STATUS_FORBIDDEN, 'TERMS_REQUIRED'));
   }
   return user;
+}
+
+/** A banned member can read but not write (R-08); checked before the terms, so a banned member is told so (D-92). */
+export function requireNotBanned({ user }: LiveMember): void {
+  if (user?.status === MEMBER_STATUS.banned) throw new Refusal(refuse(STATUS_FORBIDDEN, 'BANNED'));
 }

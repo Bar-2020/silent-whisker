@@ -5,17 +5,12 @@ import {
   PROFILE_NAME_MIN_LENGTH,
 } from '../constants/profile';
 import { MEMBER_STATUS } from '../constants/member-status';
+import { countCharacters, hasVisibleCharacter } from '../text';
 
 // The shape of `GET` and `PATCH /profile` (docs/API.md), once: the checks and the types come from here.
 
 /** Control characters (a newline too) and the ones that reverse text direction (U+202A to U+202E, U+2066 to U+2069). */
 const FORBIDDEN = /[\p{Cc}‪-‮⁦-⁩]/u;
-
-/** At least one character a reader can see: not a space, a control or an invisible format character, and not a filler that draws nothing (a Hangul filler, a variation selector, a braille blank). */
-const VISIBLE = /[^\s\p{C}\p{Default_Ignorable_Code_Point}\u2800]/u;
-
-/** Counted in characters, not bytes (D-61, D-92). */
-const characters = (text: string): number => Array.from(text).length;
 
 /** Letters of the four languages with their marks, the joiners and direction marks real names carry (Arabic and Persian half-spaces, pasted Hebrew), and the spaces, hyphens, apostrophes and dots names use (D-116). */
 const NAME_CHARACTERS =
@@ -34,9 +29,9 @@ const profileName = z
   .string()
   .normalize('NFC')
   .trim()
-  .refine((text) => characters(text) >= PROFILE_NAME_MIN_LENGTH)
-  .refine((text) => characters(text) <= PROFILE_NAME_MAX_LENGTH)
-  .refine((text) => !FORBIDDEN.test(text) && VISIBLE.test(text))
+  .refine((text) => countCharacters(text) >= PROFILE_NAME_MIN_LENGTH)
+  .refine((text) => countCharacters(text) <= PROFILE_NAME_MAX_LENGTH)
+  .refine((text) => !FORBIDDEN.test(text) && hasVisibleCharacter(text))
   .transform((text) => text.replace(/\s+/gu, ' '))
   .refine((text) => NAME_CHARACTERS.test(text))
   .refine((text) => !VARIATION_SELECTOR.test(text))

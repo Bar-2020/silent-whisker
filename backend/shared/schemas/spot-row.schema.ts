@@ -23,6 +23,7 @@ export const spotRowSchema = spotBaseSchema.extend({
   water_empty_at: utcTimeSchema.optional(),
   kittens_seen_at: utcTimeSchema.optional(),
   kittens_seen_by: z.string().optional(),
+  moderation_claimed_at: utcTimeSchema.optional(),
 });
 export type SpotRow = z.infer<typeof spotRowSchema>;
 
@@ -34,6 +35,7 @@ export const mapSpotRowSchema = spotRowSchema.omit({
   removed_photo_keys: true,
   source_id: true,
   kittens_seen_by: true,
+  moderation_claimed_at: true,
 });
 export type MapSpotRow = z.infer<typeof mapSpotRowSchema>;
 

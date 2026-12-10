@@ -21,3 +21,6 @@ export const nominatimHitSchema = z
   .transform(({ lat, lon, display_name }): Place => ({ lat, lng: lon, place: display_name }));
 
 export const nominatimAnswerSchema = z.array(z.unknown());
+
+/** What the reverse lookup answers, with HTTP 200, for a point it knows no address of. */
+export const nominatimNoAddressSchema = z.object({ error: z.literal('Unable to geocode') });

@@ -38,3 +38,12 @@ export const KITTENS_SEEN_DURATION_MS = 14 * 24 * MS_PER_HOUR;
 
 /** A spot's id is at most this long, so a path with a longer one is no spot (a ULID has 26, a station's id less than 100). */
 export const SPOT_ID_MAX_LENGTH = 128;
+
+/** `POST /spots` finishes its name check by this time after the request began; the API's hard limit is 30 s (D-126). */
+export const NEW_SPOT_DEADLINE_MS = 28_000;
+
+/** The hourly re-check job takes at most this many `in_moderation` spots a run, oldest first (D-126). */
+export const RECHECK_SPOTS_PER_RUN = 50;
+
+/** A re-check claim this old belongs to a run that crashed, and a later run may take the spot again (D-126). */
+export const RECHECK_CLAIM_STALE_MS = 30 * 60 * 1000;
