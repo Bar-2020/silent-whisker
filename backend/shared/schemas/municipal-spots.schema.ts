@@ -54,8 +54,7 @@ export const cellTextSchema = z
   .transform((value) =>
     String(value)
       .replaceAll(/\p{Cf}/gu, '')
-      .replaceAll(/\p{Cc}/gu, ' ')
-      .replaceAll(/\s+/gu, ' ')
+      .replaceAll(/[\p{Cc}\s]+/gu, ' ')
       .trim()
   )
   .catch('');

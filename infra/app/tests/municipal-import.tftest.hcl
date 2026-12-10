@@ -105,4 +105,15 @@ run "it_runs_monthly_and_once_on_deploy" {
     )
     error_message = "A failed run emails the owner."
   }
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.municipal_source_failed.pattern == "\"${jsondecode(file("${path.module}/../../shared/constants/municipal.json")).failed_marker}\"" &&
+      aws_cloudwatch_log_metric_filter.municipal_source_failed.log_group_name == "/aws/lambda/${module.municipal_import.function.function_name}" &&
+      aws_cloudwatch_metric_alarm.municipal_source_failed.metric_name == aws_cloudwatch_log_metric_filter.municipal_source_failed.metric_transformation[0].name &&
+      aws_cloudwatch_metric_alarm.municipal_source_failed.treat_missing_data == "notBreaching" &&
+      contains(aws_cloudwatch_metric_alarm.municipal_source_failed.alarm_actions, aws_sns_topic.cost_alerts.arn)
+    )
+    error_message = "A failed source emails the owner."
+  }
 }

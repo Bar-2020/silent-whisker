@@ -118,6 +118,35 @@ resource "aws_lambda_invocation" "municipal_first_load" {
   depends_on = [module.municipal_import, aws_s3_bucket_versioning.municipal]
 }
 
+# A source that failed in a run that otherwise finished is only a line in the log (the Errors metric
+# below does not see it), so a filter counts that line and its alarm emails the owner (D-144).
+resource "aws_cloudwatch_log_metric_filter" "municipal_source_failed" {
+  name           = "silent-whisker-municipal-source-failed"
+  log_group_name = "/aws/lambda/${module.municipal_import.function.function_name}"
+  pattern        = "\"${local.municipal.failed_marker}\""
+
+  metric_transformation {
+    name      = "MunicipalSourceFailed"
+    namespace = "SilentWhisker"
+    value     = "1"
+  }
+
+  depends_on = [module.municipal_import]
+}
+
+resource "aws_cloudwatch_metric_alarm" "municipal_source_failed" {
+  alarm_name          = "silent-whisker-municipal-source-failed"
+  namespace           = aws_cloudwatch_log_metric_filter.municipal_source_failed.metric_transformation[0].namespace
+  metric_name         = aws_cloudwatch_log_metric_filter.municipal_source_failed.metric_transformation[0].name
+  statistic           = "Sum"
+  period              = 86400
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.cost_alerts.arn]
+}
+
 # A crashed or timed-out run emails the owner through the alert topic (D-52). No data is a good day.
 resource "aws_cloudwatch_metric_alarm" "municipal_import_failed" {
   alarm_name          = "silent-whisker-municipal-import-failed"

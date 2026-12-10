@@ -4,7 +4,7 @@ import { GetObjectCommand, NoSuchKey, PutObjectCommand } from '@aws-sdk/client-s
 import type { S3Client } from '@aws-sdk/client-s3';
 import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import bucketKeys from '../../shared/constants/municipal.json';
+import municipalNames from '../../shared/constants/municipal.json';
 import { geoCellOfPoint } from '../../shared/geo/geo-cells';
 import { municipalSpotsSchema } from '../shared/schemas/municipal-spots.schema';
 import type { MunicipalSpots, StationFeature } from '../shared/schemas/municipal-spots.schema';
@@ -14,7 +14,7 @@ import type { SpotRow } from '../shared/schemas/spot-row.schema';
 export async function readStored(s3: S3Client, bucket: string): Promise<MunicipalSpots> {
   try {
     const { Body } = await s3.send(
-      new GetObjectCommand({ Bucket: bucket, Key: bucketKeys.baseline_key })
+      new GetObjectCommand({ Bucket: bucket, Key: municipalNames.baseline_key })
     );
     return municipalSpotsSchema.parse(JSON.parse((await Body?.transformToString()) ?? ''));
   } catch (error) {
@@ -31,7 +31,7 @@ export async function saveStored(
   await s3.send(
     new PutObjectCommand({
       Bucket: bucket,
-      Key: bucketKeys.baseline_key,
+      Key: municipalNames.baseline_key,
       Body: JSON.stringify(stored),
       ContentType: 'application/geo+json',
     })

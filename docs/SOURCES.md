@@ -54,7 +54,7 @@ so there is nothing to cap (R-05).
 
 `handler(event, context)` in `backend/municipal-import/handler.ts`. The event is the rule's own, `{}`, or by hand `{ "accept_drop": "<source id>" }`; the context gives `getRemainingTimeInMillis()`. Settings: `municipalImportSettings`. The list is the default export of `sources.json` (a test swaps in its own). Bucket keys: `shared/constants/municipal.json`; limits and intervals: `shared/constants/municipal.ts`. Cities are read with `fetch`; from the bucket, a city's file by `ContentLength` and `Body.transformToByteArray()`, the stored file by `Body.transformToString()` (none yet: `NoSuchKey`); each changed station is one `UpdateCommand` on `spots`.
 
-It answers, and logs, `{ sources, written, unwritten }`. One entry per source (not for `none`): `{ id, outcome, stations, reason?, bad_rows: [{ row, reason }] }`; `row` counts the source's rows from 1, the header not counted; `outcome` is `loaded`, `refused`, `failed` (nothing of the source changed) or `unfinished` (an address list not looked up to the end).
+It answers, and logs, `{ sources, written, unwritten }`; when a source is `failed` it also logs the line `failed_marker` of `shared/constants/municipal.json` as an error, which a log filter counts and the alert topic emails (a run that only could not write everything, `unwritten`, is not an alert: the next run continues). One entry per source (not for `none`): `{ id, outcome, stations, reason?, bad_rows: [{ row, reason }] }`; `row` counts the source's rows from 1, the header and empty lines not counted; `outcome` is `loaded`, `refused`, `failed` (nothing of the source changed) or `unfinished` (an address list not looked up to the end).
 
 ## Output: a GeoJSON file in S3, rows in `spots`
 
@@ -104,7 +104,7 @@ R-05 cap, and storing results costs more), GovMap (could not reach it from here)
 No licence text was found for any source. Each source has a state in its row (D-132): `unknown` (not
 asked), `requested` (the letter is sent), `granted` or `refused`. Only `refused` stops a load. Before
 launch (Phase 6 checklist): send the letter below to each source's vet department, record the answer,
-and show "Data: <municipality>" on the map. If a municipality asks (it can write to the contact address, D-74), set `refused`: its stations are removed.
+and show "Data: <municipality>" on the map. If a municipality asks (it can write to the contact address, D-74), set `refused`: its stations are removed. A source deleted from the list, or set to `none`, keeps its stations on the map, so set `refused` first to take a city off.
 
 ## The letter to a city
 

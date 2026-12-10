@@ -3,7 +3,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 import type { S3Client } from '@aws-sdk/client-s3';
 import { parse } from 'csv-parse/sync';
 import { readSheet } from 'read-excel-file/node';
-import bucketKeys from '../../shared/constants/municipal.json';
+import municipalNames from '../../shared/constants/municipal.json';
 import {
   MUNICIPAL_FETCH_TIMEOUT_MS,
   MUNICIPAL_MAX_BYTES,
@@ -92,10 +92,11 @@ function csvTable(bytes: Uint8Array): unknown {
 
 async function fileTable(s3: S3Client, bucket: string, file: string): Promise<unknown[][]> {
   const { Body, ContentLength = 0 } = await s3.send(
-    new GetObjectCommand({ Bucket: bucket, Key: `${bucketKeys.files_prefix}${file}` })
+    new GetObjectCommand({ Bucket: bucket, Key: `${municipalNames.files_prefix}${file}` })
   );
   if (ContentLength > MUNICIPAL_MAX_BYTES) throw new Error('The file is too large');
   const bytes = (await Body?.transformToByteArray()) ?? new Uint8Array();
+  if (bytes.length > MUNICIPAL_MAX_BYTES) throw new Error('The file is too large');
   const table = file.endsWith('.xlsx') ? await readSheet(Buffer.from(bytes)) : csvTable(bytes);
   return cityTableSchema.parse(table);
 }

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import bucketKeys from '../../shared/constants/municipal.json';
+import municipalNames from '../../shared/constants/municipal.json';
 import {
   ISRAEL_BOUNDS,
   MUNICIPAL_GEOCODE_INTERVAL_MS,
@@ -50,7 +50,6 @@ const s3 = new S3Client({});
 /** No time is left for another address lookup in this run. */
 class OutOfTime extends Error {}
 
-/** Waits for the next turn: one every `intervalMs`. */
 function paced(intervalMs: number): () => Promise<void> {
   let next = 0;
   return async () => {
@@ -137,7 +136,7 @@ function sourceEntry(
   fetchedAt: string | undefined
 ): MunicipalSpots['sources'][string] {
   return {
-    url: 'url' in source ? source.url : `${bucketKeys.files_prefix}${source.file}`,
+    url: 'url' in source ? source.url : `${municipalNames.files_prefix}${source.file}`,
     permission: source.permission,
     fetched_at: fetchedAt ?? before?.fetched_at ?? null,
   };
@@ -188,6 +187,9 @@ function startRun(event: unknown, context: RunContext): Run {
   const settings = readSettings(municipalImportSettings);
   const timeLeft = () => context.getRemainingTimeInMillis();
   const geocodeTurn = paced(MUNICIPAL_GEOCODE_INTERVAL_MS);
+  const checkTime = () => {
+    if (timeLeft() < MUNICIPAL_WRITE_RESERVE_MS) throw new OutOfTime();
+  };
   return {
     settings,
     acceptDrop: municipalImportEventSchema.parse(event ?? {}).accept_drop,
@@ -197,9 +199,11 @@ function startRun(event: unknown, context: RunContext): Run {
       db,
       cacheTable: settings.GEOCODE_CACHE_TABLE,
       counterTable: settings.COUNTERS_TABLE,
+      // Checked before the wait too: once out of time, the rows left must be refused at once, not 15 s each.
       beforeAsking: async () => {
+        checkTime();
         await geocodeTurn();
-        if (timeLeft() < MUNICIPAL_WRITE_RESERVE_MS) throw new OutOfTime();
+        checkTime();
       },
     },
   };
@@ -218,6 +222,9 @@ export async function handler(event: unknown, context: RunContext): Promise<RunR
     features: stored,
   });
   const result = { sources: results, written, unwritten };
+  if (results.some(({ outcome }) => outcome === 'failed')) {
+    console.error(municipalNames.failed_marker, JSON.stringify(result));
+  }
   console.info(JSON.stringify(result));
   return result;
 }
