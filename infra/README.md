@@ -130,3 +130,31 @@ AWS_PROFILE=silent-whisker npm run cities:upload
 ```
 
 It finds the site bucket by name (or set `SITE_BUCKET`), refuses a list with fewer than 1,000 places or one that lacks a code of the list on the site, and uploads four files. Until it has run once no member can finish sign-up. Then run the AWS job once by hand to learn whether the source answers from Stockholm: `aws lambda invoke --function-name update-cities out.json` (and read its log in CloudWatch). If it fails with a refusal, the monthly job will fail the same way and email you; keep running the command above (monthly or when a place is missing). `npm run cities:local` writes the same files to `frontend/public/cities/` for `npm run dev`. The deploy leaves the `cities/` folder alone.
+
+**7. City feeding stations (D-34, [SOURCES.md](../docs/SOURCES.md)).** A job in AWS (`municipal-import`) loads the cities' stations into the map: on the 2nd of every month, once by the first deploy, and by hand. Which cities it reads is `backend/municipal-import/sources.json`.
+
+A city's file (CSV or Excel, the first row naming the columns) goes into the job's private bucket, under `files/`. First add the city's row to `sources.json` and merge it, then:
+
+```powershell
+$BUCKET = aws s3api list-buckets --query "Buckets[?starts_with(Name, 'silent-whisker-municipal-')].Name | [0]" --output text
+```
+
+```powershell
+aws s3 cp .ehovot.csv "s3://$BUCKET/files/rehovot.csv"
+```
+
+Run the import now instead of waiting for the month (it prints what it did into `out.json`; the same is in CloudWatch, AWS's log viewer, under `/aws/lambda/municipal-import`):
+
+```powershell
+aws lambda invoke --function-name municipal-import --cli-read-timeout 900 out.json
+```
+
+A city that lost more than the allowed share of its stations is not loaded, in case its server is broken. If the drop is real, accept it once, for that city only:
+
+```powershell
+Set-Content -Path event.json -Value '{"accept_drop":"tel-aviv"}' -Encoding ascii
+```
+
+```powershell
+aws lambda invoke --function-name municipal-import --cli-binary-format raw-in-base64-out --payload file://event.json --cli-read-timeout 900 out.json
+```

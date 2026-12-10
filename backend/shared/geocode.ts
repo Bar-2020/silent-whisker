@@ -99,6 +99,7 @@ export async function lookupPlace(deps: GeocodeDeps, text: string): Promise<Plac
   if (!query || query.length > GEOCODER_QUERY_MAX_LENGTH) return undefined;
   const cached = await readCache(deps, query);
   if (cached) return cached;
+  await deps.beforeAsking?.();
   await waitForSlot(deps);
   const place = placeFromAnswer(await askNominatim(query));
   if (place) {

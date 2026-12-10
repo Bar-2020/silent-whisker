@@ -60,6 +60,7 @@ allowance. Units in use: read 9 and write 8 of 25 now (`users`, `daily_usage_cou
   `shared/constants/`. The server computes the same colours at request time for R-03. No server job.
 - The geo and spot functions the server and the app both run, so they cannot disagree (D-47):
   - `greatCircleDistanceMeters(a, b)` (`shared/geo/great-circle-distance.ts`): points are `{ lat, lng }`.
+  - `itmToPoint(x, y)` (`shared/geo/itm.ts`): Israeli grid easting and northing in metres to `{ lat, lng }`.
   - `geoCellOfPoint(point)`, `geoCellsCoveringMapBox(box)` (`shared/geo/geo-cells.ts`): the box is `mapBoxSchema` `{ south, west, north, east }`, which refuses a number that is not finite or in range and an inverted box (so one over the date line). `geoCellOfPoint` answers a string, `geoCellsCoveringMapBox` the list of strings, or `undefined` above the cell limit (`AREA_TOO_LARGE`).
   - `spotNeedColors(spot, now)` (`shared/spots/spot-need-colors.ts`): from the five time and amount fields above (an unset one is absent in a row and null in an answer), `{ food, water, worst }`; `now` is a `Date`.
   - `canMemberSeeSpot(spot, viewer, now)` (`shared/spots/can-member-see-spot.ts`): `spot` is the fields of the answer it reads (`spot_status`, `data_source`, `reviewed_at`, `lat`, `lng`, `active`, the timers), `viewer` is `{ isCreator, isAdmin, position?: { lat, lng, accuracy_m? } }`; true or false (R-03, R-27).

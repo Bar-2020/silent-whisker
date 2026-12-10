@@ -24,3 +24,4 @@ export const spotRowSchema = spotBaseSchema.extend({
   kittens_seen_at: utcTimeSchema.optional(),
   kittens_seen_by: z.string().optional(),
 });
+export type SpotRow = z.infer<typeof spotRowSchema>;

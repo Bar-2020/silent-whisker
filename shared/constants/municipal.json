@@ -1,0 +1,5 @@
+{
+  "files_prefix": "files/",
+  "baseline_key": "municipal-spots.geojson",
+  "failed_marker": "municipal import: a source failed"
+}

@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 const BACKEND = resolve(__dirname, '../backend');
 
-/** Scheduled jobs: no member calls them (a schedule does, INFRA-11, INFRA-12), so they have no member to check. */
-const SCHEDULED_JOBS = ['update-cities'];
+/** Scheduled jobs: no member calls them (a schedule does, INFRA-11, INFRA-12, INFRA-13), so they have no member to check. */
+const SCHEDULED_JOBS = ['update-cities', 'municipal-import'];
 
 /** Reads every handler as text, so a route added later is checked too (a handler test sees only today's). */
 describe('Handlers get their member through requireLiveMember (PROF-30, D-109, R-22)', () => {

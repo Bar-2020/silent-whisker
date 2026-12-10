@@ -22,6 +22,11 @@ output "design_bucket" {
   value = aws_s3_bucket.design.bucket
 }
 
+output "municipal_bucket" {
+  description = "Where the owner drops a city's file, under files/ (infra/README.md)."
+  value       = aws_s3_bucket.municipal.bucket
+}
+
 output "app_client_id" {
   description = "The app's Cognito client id; the deploy checks it against shared/constants/auth.json (D-107)."
   value       = aws_cognito_user_pool_client.web.id

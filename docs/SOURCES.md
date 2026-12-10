@@ -1,7 +1,7 @@
 # Sources: municipal feeding stations
 
 Seed data for the map: the feeding stations municipalities have already installed. Not user
-content, so moderation (R-04) does not apply, but nothing is trusted blindly. Decisions: D-34, D-35, D-51, D-132, D-139, D-140, D-141.
+content, so moderation (R-04) does not apply, but nothing is trusted blindly. Decisions: D-34, D-35, D-51, D-132, D-139, D-140, D-141, D-144.
 
 ## What exists (checked 2026-10-14, again 2026-11-19)
 
@@ -19,14 +19,14 @@ No national dataset exists (D-141). Full coverage of Israel cannot come from pub
 
 ## Source kinds
 
-The import is driven by a list of sources, one row per municipality, in `backend/municipal-import/sources.json` (a data file): `id`, municipality (he, en), `kind`, the address or the file's name, the field mapping, the coordinate system (`wgs84` or `itm`), `permission` (below) and `last_checked` (the date a person last looked, by hand). A city with no usable source is recorded as `none`, so nobody checks it twice.
+The import is driven by a list of sources, one row per municipality, in `backend/municipal-import/sources.json` (a data file, shape: [`municipal-source.schema.ts`](../backend/shared/schemas/municipal-source.schema.ts)): `id` (lowercase letters, digits and hyphens, never `user`), `municipality` (he, en), `kind`, `url` or `file` (a `.csv` or `.xlsx` name under `files/`), `fields` (the source's own names for `name` (optional) and `address`, and for `csv` `x` and `y`: longitude and latitude, or easting and northing), `coordinates` (`wgs84` or `itm`) and `precision` (`csv` only; `manual` for points placed by hand), `bounds` (`address_list` only: the city's box), `permission` (below) and `last_checked` (the date a person last looked, by hand). A city with no usable source is recorded as `none`, so nobody checks it twice.
 
 | Kind | What it is | How it is read |
 |---|---|---|
-| `arcgis` | A city's ArcGIS map server layer (Tel Aviv) | `where=1=1&outSR=4326&f=geojson`, paged with `resultOffset` while `exceededTransferLimit` is true |
+| `arcgis` | A city's ArcGIS map server layer (Tel Aviv) | `where=1=1&outFields=*&outSR=4326&f=geojson` (without `outFields` Tel Aviv answers points with no address), paged with `resultOffset` while `exceededTransferLimit` is true. An error comes as HTTP 200 with an `error` body |
 | `geojson` | A GeoJSON file at a public address | Fetched as it is, in GPS coordinates (WGS84) |
-| `csv` | A CSV or Excel file from a city's reply to the letter below, with GPS or Israeli grid (ITM) coordinates | The owner drops the file in a private bucket; grid coordinates become GPS through `proj4`, the package the city list job uses too |
-| `address_list` | A list of addresses with no coordinates (a web page, PDF or file) | Each address is looked up once (Geocoding), `point_precision` `geocoded`, shown as "approximate" |
+| `csv` | A CSV or Excel file from a city's reply to the letter below, with GPS or Israeli grid (ITM) coordinates | The owner drops the file in a private bucket; grid coordinates become GPS through `proj4` (`shared/geo/itm.ts`, for the city list job too). CSV: comma, semicolon or tab, UTF-8 or Windows-1255. Excel: `.xlsx`, the first sheet. The first row names the columns |
+| `address_list` | A list of addresses with no coordinates (a web page, PDF or file) | The owner puts the addresses in a file like `csv`'s. Each is looked up once (Geocoding), `point_precision` `geocoded`, shown as "approximate" |
 
 A new city of a known kind is one new row. Members add every other place as a custom spot (D-43).
 
@@ -40,7 +40,7 @@ One Lambda, started by an EventBridge rule (monthly, D-51, D-140), once during t
    source that fails is skipped and named in the run result, and its stations from the previous
    file are carried into the new one. A hand run can accept a real drop for one source.
 3. Upsert into the `spots` table by `spot_id` (the stable id below), updating only name, address,
-   lat, lng, `geo_cell` and the import status, so log state is kept. A station in the previous file
+   lat, lng, `geo_cell`, `point_precision` and the import status, so log state is kept. A station in the previous file
    but missing from a source fetched this run, or from a source that turned `refused`, becomes `removed`.
 4. Write `municipal-spots.geojson` to a private S3 bucket, last, so the baseline never gets ahead
    of the table. The bucket is versioned, so an earlier file can be restored.
@@ -49,6 +49,12 @@ The data is runtime data, so it lives in a bucket, not in git, and GitHub pauses
 in a repo with no activity for 60 days. A municipal `spot_id` starts with its source id, so the role
 may write only those keys and that bucket. The import makes a few S3 and DynamoDB writes a month,
 so there is nothing to cap (R-05).
+
+## Running it
+
+`handler(event, context)` in `backend/municipal-import/handler.ts`. The event is the rule's own, `{}`, or by hand `{ "accept_drop": "<source id>" }`; the context gives `getRemainingTimeInMillis()`. Settings: `municipalImportSettings`. The list is the default export of `sources.json` (a test swaps in its own). Bucket keys: `shared/constants/municipal.json`; limits and intervals: `shared/constants/municipal.ts`. Cities are read with `fetch`; from the bucket, a city's file by `ContentLength` and `Body.transformToByteArray()`, the stored file by `Body.transformToString()` (none yet: `NoSuchKey`); each changed station is one `UpdateCommand` on `spots`.
+
+It answers, and logs, `{ sources, written, unwritten }`; when a source is `failed` it also logs the line `failed_marker` of `shared/constants/municipal.json` as an error, which a log filter counts and the alert topic emails (a run that only could not write everything, `unwritten`, is not an alert: the next run continues). One entry per source (not for `none`): `{ id, outcome, stations, reason?, bad_rows: [{ row, reason }] }`; `row` counts the source's rows from 1, the header and empty lines not counted; `outcome` is `loaded`, `refused`, `failed` (nothing of the source changed) or `unfinished` (an address list not looked up to the end).
 
 ## Output: a GeoJSON file in S3, rows in `spots`
 
@@ -60,7 +66,7 @@ signed in. Names and addresses are shown as the city publishes them (Hebrew, no 
 
 Per feature, `snake_case`: `id`, `name`, `address`, `city`, `source`, `precision`
 (`source_point`, `geocoded`, `manual`), `status` (`active`, `removed`); the import maps them to the `spots` fields (`spot_name`, `data_source`, `point_precision`, D-119). Top level: a `sources` map
-with `url`, `permission` and `fetched_at` (UTC) per source, so attribution is one lookup.
+with `url` (for a file, its key in the bucket), `permission` and `fetched_at` (UTC) per source, so attribution is one lookup.
 
 ## Stable ids
 
@@ -98,7 +104,7 @@ R-05 cap, and storing results costs more), GovMap (could not reach it from here)
 No licence text was found for any source. Each source has a state in its row (D-132): `unknown` (not
 asked), `requested` (the letter is sent), `granted` or `refused`. Only `refused` stops a load. Before
 launch (Phase 6 checklist): send the letter below to each source's vet department, record the answer,
-and show "Data: <municipality>" on the map. If a municipality asks (it can write to the contact address, D-74), set `refused`: its stations are removed.
+and show "Data: <municipality>" on the map. If a municipality asks (it can write to the contact address, D-74), set `refused`: its stations are removed. A source deleted from the list, or set to `none`, keeps its stations on the map, so set `refused` first to take a city off.
 
 ## The letter to a city
 
