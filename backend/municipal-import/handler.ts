@@ -10,6 +10,7 @@ import {
   MUNICIPAL_WRITE_INTERVAL_MS,
   MUNICIPAL_WRITE_RESERVE_MS,
 } from '../../shared/constants/municipal';
+import { inBox } from '../../shared/geo/in-box';
 import { readSettings } from '../shared/env';
 import { GeocoderUnavailable, lookupPlace } from '../shared/geocode';
 import {
@@ -30,14 +31,7 @@ import type {
 } from './municipal-import.types';
 import { readRows } from './read-source';
 import sourceList from './sources.json';
-import {
-  asRemoved,
-  inBox,
-  isDropTooBig,
-  nextFeatures,
-  pointOfRow,
-  stationsFromRows,
-} from './stations';
+import { asRemoved, isDropTooBig, nextFeatures, pointOfRow, stationsFromRows } from './stations';
 import { readStored, saveStored, writeSpot } from './store';
 
 // The import of the cities' feeding stations (docs/SOURCES.md, D-34). Started by a monthly

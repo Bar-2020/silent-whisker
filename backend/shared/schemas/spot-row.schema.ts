@@ -25,3 +25,34 @@ export const spotRowSchema = spotBaseSchema.extend({
   kittens_seen_by: z.string().optional(),
 });
 export type SpotRow = z.infer<typeof spotRowSchema>;
+
+/** What the `geo_cell` index holds of a row (`map_fields` in `shared/constants/spot-index.json`): all a map read needs. */
+export const mapSpotRowSchema = spotRowSchema.omit({
+  geo_cell: true,
+  created_at: true,
+  chat_paused: true,
+  removed_photo_keys: true,
+  source_id: true,
+  kittens_seen_by: true,
+});
+export type MapSpotRow = z.infer<typeof mapSpotRowSchema>;
+
+/** What the `spot_status` index holds of a row (`search_fields`): what search needs to list a spot and decide who sees it. */
+export const searchSpotRowSchema = spotRowSchema.pick({
+  spot_id: true,
+  spot_name: true,
+  lat: true,
+  lng: true,
+  active: true,
+  data_source: true,
+  spot_status: true,
+  reviewed_at: true,
+  created_by: true,
+  kittens_seen_at: true,
+  last_fed_at: true,
+  last_fed_amount: true,
+  last_watered_at: true,
+  food_empty_at: true,
+  water_empty_at: true,
+});
+export type SearchSpotRow = z.infer<typeof searchSpotRowSchema>;

@@ -1,6 +1,11 @@
 import type { z } from 'zod';
-import { STATUS_BAD_REQUEST, STATUS_TOO_MANY_REQUESTS } from '../../shared/constants/http';
+import {
+  STATUS_BAD_REQUEST,
+  STATUS_SERVER_ERROR,
+  STATUS_TOO_MANY_REQUESTS,
+} from '../../shared/constants/http';
 import type { ApiEvent, ApiResult } from './api.types';
+import { readSettings } from './env';
 import { idTokenClaimsSchema } from './schemas/claims.schema';
 import type { IdTokenClaims } from './schemas/claims.schema';
 
@@ -32,8 +37,35 @@ export class Refusal extends Error {
   }
 }
 
+/** The answer to whatever a handler threw: a refusal as it is, anything else a 500 with a code only, never the SDK's message (R-01). */
+function answerFor(error: unknown): ApiResult {
+  if (error instanceof Refusal) return error.result;
+  console.error(error);
+  return refuse(STATUS_SERVER_ERROR, 'SERVER_ERROR');
+}
+
+/** A route's handler: its settings are read from the environment and whatever it throws is answered by `answerFor`. */
+export const route =
+  <S extends z.ZodType>(
+    settings: S,
+    run: (event: ApiEvent, env: z.infer<S>) => Promise<ApiResult>
+  ) =>
+  async (event: ApiEvent): Promise<ApiResult> => {
+    try {
+      return await run(event, readSettings(settings));
+    } catch (error) {
+      return answerFor(error);
+    }
+  };
+
 /** The one answer for a body that is not JSON or does not match its schema. */
 export const invalidInput = (): Refusal => new Refusal(refuse(STATUS_BAD_REQUEST, 'INVALID_INPUT'));
+
+function checked<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> {
+  const result = schema.safeParse(value);
+  if (!result.success) throw invalidInput();
+  return result.data;
+}
 
 /** A request body checked by its schema (`shared/schemas/`); any mismatch is `INVALID_INPUT`. */
 export function parseBody<S extends z.ZodType>(schema: S, body: string | undefined): z.infer<S> {
@@ -43,10 +75,14 @@ export function parseBody<S extends z.ZodType>(schema: S, body: string | undefin
   } catch {
     throw invalidInput();
   }
-  const result = schema.safeParse(json);
-  if (!result.success) throw invalidInput();
-  return result.data;
+  return checked(schema, json);
 }
+
+/** The query string checked by its schema; any mismatch is `INVALID_INPUT`, and a parameter the schema does not name is ignored. */
+export const parseQuery = <S extends z.ZodType>(
+  schema: S,
+  query: Record<string, string | undefined> | undefined
+): z.infer<S> => checked(schema, query ?? {});
 
 /**
  * The claims of a member (R-22): a verified ID token with a subject. The authorizer also accepts

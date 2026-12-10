@@ -1,4 +1,4 @@
-# Feeding spots (DATA.md). The map reads the `geo_cell` index, so it gets most of the read units.
+# Feeding spots (DATA.md). The map reads the `geo_cell` index, so it gets most of the read units; search reads the `spot_status` one.
 
 locals {
   spot_index = jsondecode(file("${path.module}/../../shared/constants/spot-index.json"))
@@ -46,7 +46,7 @@ resource "aws_dynamodb_table" "spots" {
     write_capacity     = local.capacity.spots_geo_cell_index.write
   }
 
-  # The admins' list and a creator's own waiting or rejected spots.
+  # Search's list of approved spots (D-127, D-143), the admins' list and a creator's own waiting or rejected spots.
   global_secondary_index {
     name = "spot_status"
     key_schema {
@@ -57,8 +57,9 @@ resource "aws_dynamodb_table" "spots" {
       attribute_name = "created_at"
       key_type       = "RANGE"
     }
-    projection_type = "KEYS_ONLY"
-    read_capacity   = local.capacity.spots_status_index.read
-    write_capacity  = local.capacity.spots_status_index.write
+    projection_type    = "INCLUDE"
+    non_key_attributes = local.spot_index.search_fields
+    read_capacity      = local.capacity.spots_status_index.read
+    write_capacity     = local.capacity.spots_status_index.write
   }
 }

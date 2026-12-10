@@ -32,3 +32,9 @@ export const REJECTED_SPOT_CREATOR_VISIBLE_MS = 7 * 24 * MS_PER_HOUR;
 
 /** A spot's name, in characters (R-41, D-142). */
 export const SPOT_NAME_MAX_LENGTH = 60;
+
+/** A kittens report shows for this long, and nobody can report again meanwhile (R-35). */
+export const KITTENS_SEEN_DURATION_MS = 14 * 24 * MS_PER_HOUR;
+
+/** A spot's id is at most this long, so a path with a longer one is no spot (a ULID has 26, a station's id less than 100). */
+export const SPOT_ID_MAX_LENGTH = 128;
