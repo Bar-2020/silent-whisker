@@ -48,7 +48,7 @@ const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const s3 = new S3Client({});
 
 /** No time is left for another address lookup in this run. */
-class OutOfTime extends Error {}
+class OutOfTimeError extends Error {}
 
 function paced(intervalMs: number): () => Promise<void> {
   let next = 0;
@@ -73,7 +73,7 @@ function addressLocator(
       const inside = inBox(place, source.bounds) && inBox(place, ISRAEL_BOUNDS);
       return inside ? place : 'the address was found outside its city';
     } catch (error) {
-      if (!(error instanceof GeocoderUnavailable || error instanceof OutOfTime)) throw error;
+      if (!(error instanceof GeocoderUnavailable || error instanceof OutOfTimeError)) throw error;
       progress.complete = false;
       return 'the address was not looked up';
     }
@@ -188,7 +188,7 @@ function startRun(event: unknown, context: RunContext): Run {
   const timeLeft = () => context.getRemainingTimeInMillis();
   const geocodeTurn = paced(MUNICIPAL_GEOCODE_INTERVAL_MS);
   const checkTime = () => {
-    if (timeLeft() < MUNICIPAL_WRITE_RESERVE_MS) throw new OutOfTime();
+    if (timeLeft() < MUNICIPAL_WRITE_RESERVE_MS) throw new OutOfTimeError();
   };
   return {
     settings,
