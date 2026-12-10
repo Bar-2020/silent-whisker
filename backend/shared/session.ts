@@ -1,5 +1,6 @@
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { STATUS_UNAUTHORIZED } from '../../shared/constants/http';
+import { STATUS_FORBIDDEN, STATUS_UNAUTHORIZED } from '../../shared/constants/http';
+import { TERMS_VERSION } from '../../shared/constants/profile';
 import { Refusal, refuse, verifiedClaims } from './api';
 import type { ApiEvent } from './api.types';
 import type { IdTokenClaims } from './schemas/claims.schema';
@@ -29,4 +30,12 @@ export async function requireLiveMember(
   if (user?.deleted_at !== undefined)
     throw new Refusal(refuse(STATUS_UNAUTHORIZED, 'UNAUTHORIZED'));
   return { claims, user };
+}
+
+/** Every route but the profile ones needs the current terms accepted (R-36, D-69). */
+export function requireAcceptedTerms({ user }: LiveMember): UserRow {
+  if (user?.terms_version !== TERMS_VERSION) {
+    throw new Refusal(refuse(STATUS_FORBIDDEN, 'TERMS_REQUIRED'));
+  }
+  return user;
 }

@@ -145,12 +145,23 @@ describe('updateProfile', () => {
   });
 
   // FIRST-08, D-101: an answer that is not a profile is a ZodError and never reaches a screen
+  // PROF-38, D-128: is_admin is part of the answer, a boolean
   it.each([
     ['a wrong status', { ...PROFILE, status: 'deleted' }],
     ['a missing field', { display_name: 'x' }],
+    ['no is_admin', { ...PROFILE, is_admin: undefined }],
+    ['an is_admin that is text', { ...PROFILE, is_admin: 'true' }],
+    ['an is_admin that is null', { ...PROFILE, is_admin: null }],
   ])('throws a ZodError for an answer with %s', async (_name, answer) => {
     fetchMock.mockResolvedValue(jsonResponse(STATUS_OK, answer));
     await expect(updateProfile(VALID)).rejects.toBeInstanceOf(ZodError);
+  });
+
+  // PROF-38, D-128: the admin flag of the answer reaches the caller as it came
+  it.each([true, false])('returns an answer with is_admin %s as it is', async (is_admin) => {
+    const answer = { ...PROFILE, ...VALID, is_admin };
+    fetchMock.mockResolvedValue(jsonResponse(STATUS_OK, answer));
+    await expect(updateProfile(VALID)).resolves.toEqual(answer);
   });
 
   // FIRST-02, D-61, D-92, D-116: the body is checked by the schema; a text outside the length is not sent

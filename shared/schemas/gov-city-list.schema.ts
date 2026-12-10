@@ -10,6 +10,9 @@ export const govCityListSchema = z.object({
         name_in_english: z.string().nullable(),
         name_in_arabic: z.string().nullable(),
         name_in_russian: z.string().nullable(),
+        // The Israeli grid in metres; null for 19 places. A value that is not a number counts as no position.
+        X: z.number().nullable().catch(null),
+        Y: z.number().nullable().catch(null),
       })
     ),
   }),

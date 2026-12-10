@@ -8,6 +8,9 @@ locals {
     "GET /api/profile"    = module.get_profile.function
     "PATCH /api/profile"  = module.update_profile.function
     "DELETE /api/profile" = module.delete_profile.function
+    "GET /api/spots"      = module.get_spots.function
+    "GET /api/spots/{id}" = module.get_spot.function
+    "GET /api/search"     = module.search_spots.function
   }
 }
 

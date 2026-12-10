@@ -2,12 +2,17 @@ import { z } from 'zod';
 import { MAX_LATITUDE, MAX_LONGITUDE } from '../constants/geo';
 import { FEEDING_AMOUNTS, POINT_PRECISIONS, SPOT_STATUSES } from '../constants/spot';
 
-const latitude = z.number().min(-MAX_LATITUDE).max(MAX_LATITUDE);
-const longitude = z.number().min(-MAX_LONGITUDE).max(MAX_LONGITUDE);
+export const latitudeSchema = z.number().min(-MAX_LATITUDE).max(MAX_LATITUDE);
+export const longitudeSchema = z.number().min(-MAX_LONGITUDE).max(MAX_LONGITUDE);
 
 /** A box on the map, in degrees. An inverted one is refused, and so a box over the date line. */
 export const mapBoxSchema = z
-  .object({ south: latitude, west: longitude, north: latitude, east: longitude })
+  .object({
+    south: latitudeSchema,
+    west: longitudeSchema,
+    north: latitudeSchema,
+    east: longitudeSchema,
+  })
   .refine((box) => box.south <= box.north && box.west <= box.east);
 export type MapBox = z.infer<typeof mapBoxSchema>;
 
@@ -19,8 +24,8 @@ export const spotBaseSchema = z.object({
   /** Never empty or blank (R-41, D-142); the length limit is checked where a name comes in. */
   spot_name: z.string().trim().min(1),
   address: z.string(),
-  lat: latitude,
-  lng: longitude,
+  lat: latitudeSchema,
+  lng: longitudeSchema,
   active: z.boolean(),
   data_source: z.string().min(1),
   spot_status: z.enum(SPOT_STATUSES),
@@ -45,3 +50,7 @@ export const spotSchema = spotBaseSchema.extend({
   water_empty_at: utcTimeSchema.nullable(),
 });
 export type Spot = z.infer<typeof spotSchema>;
+
+/** The answer of `GET /spots` (docs/API.md). */
+export const spotsResponseSchema = z.object({ spots: z.array(spotSchema) });
+export type SpotsResponse = z.infer<typeof spotsResponseSchema>;

@@ -4,7 +4,7 @@ mock_provider "aws" {
 
 mock_provider "archive" {}
 
-# INFRA-14, D-26, D-77, D-121.
+# INFRA-14, D-26, D-77, D-121, D-143.
 run "the_spots_table_is_inside_six_read_and_three_write_units" {
   command = apply
 
@@ -28,7 +28,7 @@ run "the_spots_table_is_inside_six_read_and_three_write_units" {
   }
 }
 
-run "the_spots_indexes_serve_the_map_and_the_admin_list" {
+run "the_spots_indexes_serve_the_map_search_and_the_admin_list" {
   command = apply
 
   assert {
@@ -45,10 +45,11 @@ run "the_spots_indexes_serve_the_map_and_the_admin_list" {
   assert {
     condition = one([
       for index in aws_dynamodb_table.spots.global_secondary_index :
-      index.projection_type == "KEYS_ONLY" &&
+      index.projection_type == "INCLUDE" &&
+      toset(index.non_key_attributes) == toset(jsondecode(file("${path.module}/../../shared/constants/spot-index.json")).search_fields) &&
       [for key in index.key_schema : "${key.attribute_name}:${key.key_type}"] == ["spot_status:HASH", "created_at:RANGE"]
       if index.name == "spot_status"
     ])
-    error_message = "Index spot_status is keyed by spot_status then created_at and keeps keys only (DATA.md)."
+    error_message = "Index spot_status is keyed by spot_status then created_at and projects only the search_fields of spot-index.json (D-143)."
   }
 }

@@ -12,15 +12,11 @@ import {
 import { SPOT_NAME_MAX_LENGTH } from '../../shared/constants/spot';
 import { greatCircleDistanceMeters } from '../../shared/geo/great-circle-distance';
 import type { GeoPoint } from '../../shared/geo/great-circle-distance';
+import { inBox } from '../../shared/geo/in-box';
 import { itmToPoint } from '../../shared/geo/itm';
-import type { MapBox } from '../../shared/schemas/spot.schema';
 import { cellTextSchema, coordinateSchema } from '../shared/schemas/municipal-spots.schema';
 import type { StationFeature } from '../shared/schemas/municipal-spots.schema';
 import type { BadRow, Locate, ReadableSource, SourceRow, Station } from './municipal-import.types';
-
-/** False for a point that is not a number too. */
-export const inBox = ({ lat, lng }: GeoPoint, { south, west, north, east }: MapBox): boolean =>
-  lat >= south && lat <= north && lng >= west && lng <= east;
 
 /** The row's own point in GPS, or undefined when it has none or it is not in Israel. */
 export function pointOfRow(row: SourceRow, coordinates: 'wgs84' | 'itm'): GeoPoint | undefined {
