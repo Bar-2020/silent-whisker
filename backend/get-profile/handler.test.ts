@@ -142,13 +142,14 @@ describe('GET /api/profile creates the row on the first call (D-59)', () => {
       },
     });
     expect(result.statusCode).toBe(200);
-    // D-117: the answer carries city_id (null until set), never a city text
+    // D-117: the answer carries city_id (null until set), never a city text; PROF-38: and is_admin, false for a new member
     expect(body(result)).toEqual({
       display_name: null,
       city_id: null,
       avatar_url: null,
       show_google_photo: false,
       status: 'active',
+      is_admin: false,
       terms_accepted: false,
     });
   });
@@ -311,6 +312,7 @@ describe('GET /api/profile when the row is deleted while the photo is updated (P
       avatar_url: null,
       show_google_photo: false,
       status: 'active',
+      is_admin: false,
       terms_accepted: false,
     });
   });
@@ -336,6 +338,7 @@ const BANNED_PROFILE = {
   avatar_url: PHOTO,
   show_google_photo: true,
   status: 'banned',
+  is_admin: false,
   terms_accepted: true,
 };
 
@@ -419,9 +422,55 @@ describe('GET /api/profile reads the stub a deleted banned member leaves (PROF-1
       avatar_url: null,
       show_google_photo: false,
       status: 'banned',
+      is_admin: false,
       terms_accepted: false,
     });
     expect(dbMock.commandCalls(PutCommand)).toHaveLength(0);
+  });
+});
+
+describe('GET /api/profile says whether the caller is an admin (PROF-38, D-128, D-78)', () => {
+  it.each<[string, Partial<UserRow>, boolean]>([
+    ['an admin', { is_admin: true }, true],
+    ['a member', { is_admin: false }, false],
+    ['a banned admin', { is_admin: true, status: 'banned' }, true],
+    ['a banned member', { is_admin: false, status: 'banned' }, false],
+  ])('answers is_admin for %s from the row', async (_name, stored, expected) => {
+    // PROF-38, D-128, D-78
+    dbMock.on(GetCommand, { TableName: USERS }).resolves({ Item: row(stored) });
+
+    const result = await handler(idToken());
+
+    expect(result.statusCode).toBe(200);
+    expect(body(result)).toMatchObject({ is_admin: expected });
+  });
+
+  it('reads the flag from the row, not from the token or the request', async () => {
+    // PROF-38, D-78, AUTH-13
+    dbMock.on(GetCommand, { TableName: USERS }).resolves({ Item: row({ is_admin: false }) });
+    const hostile = {
+      ...idToken({ is_admin: 'true', 'custom:is_admin': 'true' }),
+      queryStringParameters: { is_admin: 'true' },
+      body: JSON.stringify({ is_admin: true }),
+    };
+
+    const result = await handler(hostile);
+
+    expect(body(result)).toMatchObject({ is_admin: false });
+  });
+
+  it('follows the row at once: an admin whose flag was cleared is no admin on the next call', async () => {
+    // PROF-38, D-78
+    dbMock
+      .on(GetCommand, { TableName: USERS })
+      .resolvesOnce({ Item: row({ is_admin: true }) })
+      .resolvesOnce({ Item: row({ is_admin: false }) });
+
+    const before = await handler(idToken());
+    const after = await handler(idToken());
+
+    expect(body(before)).toMatchObject({ is_admin: true });
+    expect(body(after)).toMatchObject({ is_admin: false });
   });
 });
 
