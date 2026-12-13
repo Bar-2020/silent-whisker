@@ -4,6 +4,8 @@ import { GEO_CELL_LENGTH, GEOHASH_ALPHABET } from '../shared/constants/geo';
 import { CUSTOM_SPOT_DATA_SOURCE } from '../shared/constants/spot';
 import spotIndex from '../shared/constants/spot-index.json';
 import { spotSchema } from '../shared/schemas/spot.schema';
+import { spotSearchResultSchema } from '../shared/schemas/spot-search.schema';
+import { CAN_SEE_SPOT_CASES } from '../shared/__tests__/can-see-spot-table';
 
 // SPOT-36, D-121, R-03: a map read never has to read the table
 describe('the fields of the map index', () => {
@@ -28,6 +30,45 @@ describe('the fields of the map index', () => {
       .map((field) => STORED_AS[field] ?? field);
 
     expect(needed.filter((field) => !spotIndex.map_fields.includes(field))).toEqual([]);
+  });
+});
+
+// SPOT-36, D-121, D-127, D-143, R-03: search reads the list from the spot_status index and never the table
+describe('the fields of the search list', () => {
+  /** The keys the spot_status index has itself. */
+  const INDEX_KEYS = new Set(['spot_id', 'spot_status', 'created_at']);
+  /** Result fields that come from a stored field of another name. */
+  const STORED_AS: Record<string, string> = { kittens_seen: 'kittens_seen_at' };
+
+  const needed = [
+    // canMemberSeeSpot and the colours it works out
+    ...Object.keys(CAN_SEE_SPOT_CASES[0].spot),
+    // "is the creator" for canMemberSeeSpot
+    'created_by',
+    // the result and its order: kittens first, then the name
+    ...Object.keys(spotSearchResultSchema.shape).map((field) => STORED_AS[field] ?? field),
+  ].filter((field) => !INDEX_KEYS.has(field));
+
+  it('hold every field canMemberSeeSpot, the result and its order need, except the keys of the index', () => {
+    expect(needed.filter((field) => !spotIndex.search_fields.includes(field))).toEqual([]);
+    expect(needed).toContain('kittens_seen_at');
+    expect(needed).toContain('created_by');
+    expect(needed).toContain('spot_name');
+  });
+
+  it('are all fields of the stored row', () => {
+    expect(spotIndex.search_fields.filter((field) => !(field in spotRowSchema.shape))).toEqual([]);
+  });
+
+  it('are all map fields too, so the index holds them', () => {
+    expect(
+      spotIndex.search_fields.filter((field) => !spotIndex.map_fields.includes(field))
+    ).toEqual([]);
+  });
+
+  it('do not list a field twice', () => {
+    expect(new Set(spotIndex.search_fields).size).toBe(spotIndex.search_fields.length);
+    expect(new Set(spotIndex.map_fields).size).toBe(spotIndex.map_fields.length);
   });
 });
 

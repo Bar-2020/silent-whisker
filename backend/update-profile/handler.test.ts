@@ -46,7 +46,7 @@ let handler: typeof handlerOfModule;
 const bodyOfFile = (text: string): GetObjectCommandOutput['Body'] =>
   ({ transformToString: () => Promise.resolve(text) }) as unknown as GetObjectCommandOutput['Body'];
 
-/** The list in S3 as the upload makes it: rows of [code, name, English name]. */
+/** The list in S3 as the upload makes it: rows of [code, name, English name, position or null] (PROF-39). */
 const fileOfList = (rows: unknown = fixtureRows('en')): string => JSON.stringify(rows);
 
 function listInS3(text: string = fileOfList()): void {
@@ -410,6 +410,53 @@ describe('PATCH /api/profile reads its input strictly (PROF-05, D-61, D-92, D-11
     expect(written).not.toContain('avatar_url');
     expect(written).not.toContain('cats_helped');
     expect(written).not.toContain('user_id');
+  });
+});
+
+describe('PATCH /api/profile answers is_admin and the body cannot change it (PROF-38, D-128, D-78, AUTH-13)', () => {
+  // PROF-38, D-128, D-78
+  it('says true for an admin whose body also holds is_admin false, and writes no is_admin', async () => {
+    fakeUsers(row({ is_admin: true }));
+
+    const result = await handler(patch({ show_google_photo: true, is_admin: false }));
+
+    expect(result.statusCode).toBe(200);
+    expect(bodyOf(result)).toMatchObject({ is_admin: true, show_google_photo: true });
+    const written = Object.values(userWrites()[0].args[0].input.ExpressionAttributeNames ?? {});
+    expect(written).not.toContain('is_admin');
+  });
+
+  // PROF-38, AUTH-13, D-78
+  it('says false for a member whose body holds is_admin true, and writes no is_admin', async () => {
+    fakeUsers(row({ is_admin: false }));
+
+    const result = await handler(patch({ show_google_photo: true, is_admin: true }));
+
+    expect(result.statusCode).toBe(200);
+    expect(bodyOf(result)).toMatchObject({ is_admin: false });
+    const written = Object.values(userWrites()[0].args[0].input.ExpressionAttributeNames ?? {});
+    expect(written).not.toContain('is_admin');
+  });
+
+  // PROF-38, D-128
+  it.each([
+    ['an admin', true],
+    ['a member', false],
+  ])('says is_admin as it is for %s after a first save too', async (_name, isAdmin) => {
+    fakeUsers(
+      row({
+        is_admin: isAdmin,
+        display_name: undefined,
+        city_id: undefined,
+        terms_version: undefined,
+        terms_accepted_at: undefined,
+      })
+    );
+
+    const result = await handler(patch(FIRST_SAVE));
+
+    expect(result.statusCode).toBe(200);
+    expect(bodyOf(result)).toMatchObject({ is_admin: isAdmin });
   });
 });
 
@@ -787,9 +834,27 @@ describe('PATCH /api/profile and the list in S3, read at every save and not read
       },
     ],
     [
-      'rows with a fourth item (a row is three items)',
+      'a row with a code that is 0',
       () => {
-        listInS3(fileOfList(fixtureRows('en').map((row) => [...row, 0])));
+        listInS3(fileOfList([[0, 'חיפה', 'Haifa', null]]));
+      },
+    ],
+    [
+      'a row with a negative code',
+      () => {
+        listInS3(fileOfList([[-1, 'חיפה', 'Haifa', null]]));
+      },
+    ],
+    [
+      'a row with a code that is not whole',
+      () => {
+        listInS3(fileOfList([[1.5, 'חיפה', 'Haifa', null]]));
+      },
+    ],
+    [
+      'a row that is not a list',
+      () => {
+        listInS3(fileOfList([{ id: 1 }]));
       },
     ],
     [
@@ -803,6 +868,28 @@ describe('PATCH /api/profile and the list in S3, read at every save and not read
     arrange();
 
     expectUnavailable(await save());
+  });
+
+  // PROF-36, PROF-40, D-117: the list on the site may still be the old file of three items a row
+  it('accepts a code from a list of the old rows, of three items', async () => {
+    listInS3(fileOfList(fixtureRows('en').map(([id, name, english]) => [id, name, english])));
+
+    const result = await save();
+
+    expect(result.statusCode).toBe(200);
+    expect(bodyOf(result)).toMatchObject({ city_id: JERUSALEM_ID });
+  });
+
+  // PROF-36, PROF-40, D-117: a place with no position is still a place
+  it('accepts the code of a place that has no position in the list', async () => {
+    const withoutPosition = fixtureRows('en').find(([, , , position]) => position === null);
+    if (withoutPosition === undefined)
+      throw new Error('the fixture has no place without a position');
+
+    const result = await save(withoutPosition[0]);
+
+    expect(result.statusCode).toBe(200);
+    expect(bodyOf(result)).toMatchObject({ city_id: withoutPosition[0] });
   });
 
   it('does not remember a failure: the next save works once the file is there', async () => {

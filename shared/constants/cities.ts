@@ -16,3 +16,6 @@ export const CITY_SOURCE_TIMEOUT_MS = 30_000;
 
 /** Says what the job is; the source answers any, and a browser's name would pretend to be one. */
 export const CITY_SOURCE_USER_AGENT = 'city-list-updater/1.0';
+
+/** A city's position in a city file has this many decimals of a degree: about 10 m, enough to centre a map (D-117). */
+export const CITY_POSITION_DECIMALS = 4;

@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL } from './contact';
+import { CONTACT_EMAIL } from './contact.ts';
 
 // The import of the cities' feeding stations (docs/SOURCES.md). The bucket's keys are in
 // municipal.json, which Terraform reads too.

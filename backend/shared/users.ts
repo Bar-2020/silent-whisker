@@ -36,5 +36,6 @@ export const buildProfileResponse = (user: UserRow): ProfileResponse => ({
   avatar_url: user.show_google_photo ? (user.avatar_url ?? null) : null,
   show_google_photo: user.show_google_photo,
   status: user.status,
+  is_admin: user.is_admin,
   terms_accepted: user.terms_version === TERMS_VERSION,
 });

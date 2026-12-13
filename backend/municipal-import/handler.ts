@@ -10,6 +10,7 @@ import {
   MUNICIPAL_WRITE_INTERVAL_MS,
   MUNICIPAL_WRITE_RESERVE_MS,
 } from '../../shared/constants/municipal';
+import { checkIfInMapBox } from '../../shared/geo/in-box';
 import { readSettings } from '../shared/env';
 import { GeocoderUnavailable, lookupPlace } from '../shared/geocode';
 import {
@@ -30,14 +31,7 @@ import type {
 } from './municipal-import.types';
 import { readRows } from './read-source';
 import sourceList from './sources.json';
-import {
-  asRemoved,
-  inBox,
-  isDropTooBig,
-  nextFeatures,
-  pointOfRow,
-  stationsFromRows,
-} from './stations';
+import { asRemoved, isDropTooBig, nextFeatures, pointOfRow, stationsFromRows } from './stations';
 import { readStored, saveStored, writeSpot } from './store';
 
 // The import of the cities' feeding stations (docs/SOURCES.md, D-34). Started by a monthly
@@ -70,7 +64,7 @@ function addressLocator(
     try {
       const place = await lookupPlace(run.geocode, `${address}, ${source.municipality.he}`);
       if (!place) return 'the address was not found';
-      const inside = inBox(place, source.bounds) && inBox(place, ISRAEL_BOUNDS);
+      const inside = checkIfInMapBox(place, source.bounds) && checkIfInMapBox(place, ISRAEL_BOUNDS);
       return inside ? place : 'the address was found outside its city';
     } catch (error) {
       if (!(error instanceof GeocoderUnavailable || error instanceof OutOfTimeError)) throw error;

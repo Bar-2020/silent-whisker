@@ -480,4 +480,23 @@ describe('apiRequest on success', () => {
     fetchMock.mockResolvedValue(jsonResponse(STATUS_OK, { ...PROFILE, status: 'deleted' }));
     await expect(getProfile()).rejects.toBeInstanceOf(ZodError);
   });
+
+  // SHELL-13, PROF-38, D-101, D-128: the admin flag is part of the profile: kept when there, refused when missing or wrong
+  it.each([true, false])(
+    'getProfile returns a profile with is_admin %s as it came',
+    async (is_admin) => {
+      fetchMock.mockResolvedValue(jsonResponse(STATUS_OK, { ...PROFILE, is_admin }));
+      await expect(getProfile()).resolves.toEqual({ ...PROFILE, is_admin });
+    }
+  );
+
+  // SHELL-13, PROF-38, D-101, D-128
+  it.each([
+    ['no is_admin', { ...PROFILE, is_admin: undefined }],
+    ['an is_admin that is text', { ...PROFILE, is_admin: 'false' }],
+    ['an is_admin that is null', { ...PROFILE, is_admin: null }],
+  ])('getProfile throws a ZodError for a profile with %s', async (_name, answer) => {
+    fetchMock.mockResolvedValue(jsonResponse(STATUS_OK, answer));
+    await expect(getProfile()).rejects.toBeInstanceOf(ZodError);
+  });
 });

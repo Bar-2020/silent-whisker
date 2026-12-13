@@ -19,5 +19,20 @@
     "food_empty_at",
     "water_empty_at",
     "kittens_seen_at"
+  ],
+  "search_fields": [
+    "spot_name",
+    "lat",
+    "lng",
+    "active",
+    "data_source",
+    "reviewed_at",
+    "created_by",
+    "kittens_seen_at",
+    "last_fed_at",
+    "last_fed_amount",
+    "last_watered_at",
+    "food_empty_at",
+    "water_empty_at"
   ]
 }

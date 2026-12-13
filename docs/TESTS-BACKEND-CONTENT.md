@@ -72,6 +72,7 @@ Layers, how to cite and how limits are tried: [TESTING.md](TESTING.md). Whether 
 | LIM-05 | m | Once, by hand after the first deploy, a short burst of signed-in calls past the front-door throttle | A bare `429` with no `Retry-After` (to confirm, D-60) | D-60 |
 | LIM-06 | i | Each action of the daily-limits table (`API.md`), as a member and as an admin: the limit, then one more; a refused request; midnight UTC | The extra one is `DAILY_LIMIT` (`UPLOAD_LIMIT` for uploads) with `Retry-After`, nothing saved; the other actions and members are unaffected; the day starts at 00:00 UTC; an admin's own spot changes count too | R-40, D-131 |
 | LIM-07 | i | The same actions with the limit plus one requests at once, as a member and as an admin | Exactly the limit pass, whatever the order | R-40, D-131 |
+| LIM-08 | t | The three read routes in Terraform: `GET /api/spots`, `GET /api/spots/{id}` and `GET /api/search` | Each is a route with the JWT authorizer and its own front-door throttle of the rate and burst API.md gives (2 and 10, 2 and 10, 5 and 10; written out in the test, not read from the constants file, so a changed number is noticed); the reads have no per-member limit (D-131) | R-21, R-22, D-60, D-131 |
 
 ## Time and data (DATA)
 

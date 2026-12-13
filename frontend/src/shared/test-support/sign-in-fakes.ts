@@ -22,6 +22,7 @@ export const PROFILE: ProfileResponse = {
   avatar_url: null,
   show_google_photo: false,
   status: 'active',
+  is_admin: false,
   terms_accepted: true,
 };
 

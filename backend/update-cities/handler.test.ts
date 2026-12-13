@@ -10,6 +10,7 @@ import {
   CITY_SOURCE_USER_AGENT,
 } from '../../shared/constants/cities';
 import { LANGUAGES } from '../../shared/constants/languages';
+import { greatCircleDistanceMeters } from '../../shared/geo/great-circle-distance';
 import { cityNamesSchema } from '../../shared/schemas/city-names.schema';
 import type { handler as handlerOfModule } from './handler';
 
@@ -31,6 +32,22 @@ const hasArabic = (code: number): boolean => code % 2 === 0;
 const hasRussian = (code: number): boolean => code % 3 === 0;
 const englishName = (code: number): string => `Place ${String(code)}`;
 
+/** The Israeli grid numbers and the point of a Tel Aviv station on the city's own server (IMP-09, PROF-39). */
+const GRID = { x: 178674.5, y: 666655.6 };
+const GRID_POINT = { lat: 32.092482, lng: 34.772426 };
+/** A position is good to this many metres (PROF-39). */
+const POSITION_TOLERANCE_M = 15;
+
+/** A place has grid numbers when its code is a multiple of 5, text instead of numbers at a multiple of 7, and none otherwise. */
+const hasGrid = (code: number): boolean => code % 5 === 0;
+const hasTextGrid = (code: number): boolean => !hasGrid(code) && code % 7 === 0;
+
+function gridOf(code: number): { X: unknown; Y: unknown } {
+  if (hasGrid(code)) return { X: GRID.x, Y: GRID.y };
+  if (hasTextGrid(code)) return { X: 'not a number', Y: 'not a number' };
+  return { X: null, Y: null };
+}
+
 /** `count` records with codes 1 to `count`, newest first (the source does not send them in order): English in capitals. */
 function recordsOf(count: number) {
   return Array.from({ length: count }, (_, at) => count - at).map((code) => ({
@@ -39,12 +56,27 @@ function recordsOf(count: number) {
     name_in_english: englishName(code).toUpperCase(),
     name_in_arabic: hasArabic(code) ? `مكان ${String(code)}` : null,
     name_in_russian: hasRussian(code) ? `Место ${String(code)}` : null,
+    ...gridOf(code),
   }));
+}
+
+/** PROF-39: a place with good grid numbers has the point of those numbers, every other place has null. */
+function expectPosition(code: number, position: readonly [number, number] | null): void {
+  if (!hasGrid(code)) {
+    expect(position, `place ${String(code)}`).toBeNull();
+    return;
+  }
+  if (position === null) throw new Error(`place ${String(code)} has no position`);
+  expect(
+    greatCircleDistanceMeters({ lat: position[0], lng: position[1] }, GRID_POINT),
+    `place ${String(code)}`
+  ).toBeLessThanOrEqual(POSITION_TOLERANCE_M);
 }
 
 /**
  * The rows of one file for the codes 1 to `count`: [code, name in that language, English name], the places with a
  * Russian name first, then the others, each group in order of code, the same order in every file (PROF-33, D-117).
+ * The position, the fourth item, is checked by `expectPosition`.
  */
 function rowsOf(language: string, count: number): [number, string, string][] {
   const codes = Array.from({ length: count }, (_, at) => at + 1);
@@ -73,15 +105,19 @@ const sourceAnswers = (count: number, status = 200): void => {
 const bodyOfFile = (text: string): GetObjectCommandOutput['Body'] =>
   ({ transformToString: () => Promise.resolve(text) }) as unknown as GetObjectCommandOutput['Body'];
 
-/** The list on the site: a file `cities/en.json` of the codes 1 to `count`, or none yet. */
-function siteHolds(count: number | undefined): void {
+/**
+ * The list on the site: a file `cities/en.json` of the codes 1 to `count`, or none yet. Its rows are the old ones, of
+ * three items, unless `withPositions` (PROF-40: the first run after Phase 3 reads the old file).
+ */
+function siteHolds(count: number | undefined, withPositions = false): void {
   s3Mock.reset();
   s3Mock.on(PutObjectCommand).resolves({});
   if (count === undefined) {
     s3Mock.on(GetObjectCommand).rejects(new NoSuchKey({ message: 'no key', $metadata: {} }));
     return;
   }
-  s3Mock.on(GetObjectCommand).resolves({ Body: bodyOfFile(JSON.stringify(rowsOf('en', count))) });
+  const rows = rowsOf('en', count).map((row) => (withPositions ? [...row, null] : row));
+  s3Mock.on(GetObjectCommand).resolves({ Body: bodyOfFile(JSON.stringify(rows)) });
 }
 
 const writes = () => s3Mock.commandCalls(PutObjectCommand);
@@ -111,13 +147,23 @@ const writtenKeys = (): (string | undefined)[] => writes().map((call) => call.ar
 function expectGoodRun(places: number): void {
   const files = writtenFiles();
   expect(Object.keys(files).toSorted()).toEqual(FILE_KEYS);
+  const positionsOfEnglish = cityNamesSchema
+    .parse(files[LIST_KEY].rows)
+    .map(([, , , position]) => position);
   for (const code of CODES) {
-    expect(files[`${CITY_FILES_FOLDER}/${code}.json`]).toEqual({
+    const file = files[`${CITY_FILES_FOLDER}/${code}.json`];
+    expect({ type: file.type, cache: file.cache }).toEqual({
       type: 'application/json',
       // the browser rechecks a city file each visit (D-113, D-117)
       cache: 'no-cache',
-      rows: rowsOf(code, places),
     });
+    const rows = cityNamesSchema.parse(file.rows);
+    expect(rows.map(([place, name, english]) => [place, name, english])).toEqual(
+      rowsOf(code, places)
+    );
+    for (const [place, , , position] of rows) expectPosition(place, position);
+    // PROF-39: a place has the same position in all four files
+    expect(rows.map(([, , , position]) => position)).toEqual(positionsOfEnglish);
   }
 }
 
@@ -175,6 +221,14 @@ describe('a good run (INFRA-11, D-117)', () => {
     expectGoodRun(CITY_LIST_MIN_PLACES);
   });
 
+  // INFRA-11, PROF-40, D-117: the list on the site holds the new rows, of four items, once a run has written them
+  it('works over a list on the site of the new rows, with a position or null', async () => {
+    siteHolds(CITY_LIST_MIN_PLACES, true);
+
+    await expect(handler()).resolves.toEqual({ places: CITY_LIST_MIN_PLACES });
+    expectGoodRun(CITY_LIST_MIN_PLACES);
+  });
+
   // INFRA-11, D-117
   it('writes cities/en.json last: the server reads that file, so it never gets a code the other files lack', async () => {
     await handler();
@@ -203,8 +257,8 @@ describe('a good run (INFRA-11, D-117)', () => {
     expect(reads()[0].args[0].input).toEqual({ Bucket: SITE_BUCKET, Key: LIST_KEY });
   });
 
-  // INFRA-11, D-117
-  it('writes the places with a Russian name first, then the others, each in order of code, three items a row', async () => {
+  // INFRA-11, PROF-33, PROF-39, D-117
+  it('writes the places with a Russian name first, then the others, each in order of code, four items a row', async () => {
     sourceAnswers(CITY_LIST_MIN_PLACES);
 
     await handler();
@@ -214,24 +268,38 @@ describe('a good run (INFRA-11, D-117)', () => {
       cityNamesSchema.parse(files[`${CITY_FILES_FOLDER}/${code}.json`].rows);
     const codesOf = (code: string): number[] => rowsInFile(code).map(([place]) => place);
     const en = rowsInFile('en');
-    // codes 3, 6, 9 ... have a Russian name in this source
+    // codes 3, 6, 9 ... have a Russian name in this source; none of these has grid numbers
     expect(en.slice(0, 3)).toEqual([
-      [3, 'Place 3', 'Place 3'],
-      [6, 'Place 6', 'Place 6'],
-      [9, 'Place 9', 'Place 9'],
+      [3, 'Place 3', 'Place 3', null],
+      [6, 'Place 6', 'Place 6', null],
+      [9, 'Place 9', 'Place 9', null],
     ]);
     const betterKnown = Array.from({ length: CITY_LIST_MIN_PLACES }, (_, at) => at + 1).filter(
       hasRussian
     ).length;
     expect(en.slice(betterKnown, betterKnown + 3)).toEqual([
-      [1, 'Place 1', 'Place 1'],
-      [2, 'Place 2', 'Place 2'],
-      [4, 'Place 4', 'Place 4'],
+      [1, 'Place 1', 'Place 1', null],
+      [2, 'Place 2', 'Place 2', null],
+      [4, 'Place 4', 'Place 4', null],
     ]);
-    expect(rowsInFile('ru')[0]).toEqual([3, 'Место 3', 'Place 3']);
-    expect(rowsInFile('he')[0]).toEqual([3, 'מקום 3', 'Place 3']);
+    expect(rowsInFile('ru')[0]).toEqual([3, 'Место 3', 'Place 3', null]);
+    expect(rowsInFile('he')[0]).toEqual([3, 'מקום 3', 'Place 3', null]);
     // all four files have the same order
     for (const code of CODES) expect(codesOf(code)).toEqual(codesOf('en'));
+  });
+
+  // INFRA-11, PROF-39, D-117: a place with good grid numbers has its point, one with text or none has null and stays
+  it('writes a position for a place with grid numbers and null for one with text or no numbers, the place kept', async () => {
+    await handler();
+
+    const rows = cityNamesSchema.parse(writtenFiles()[LIST_KEY].rows);
+    expect(rows).toHaveLength(CITY_LIST_MIN_PLACES);
+    const place = (code: number) => rows.find(([row]) => row === code);
+    expect(place(5)?.[3]).not.toBeNull();
+    expect(place(7)).toBeDefined();
+    expect(place(7)?.[3]).toBeNull();
+    expect(place(35)?.[3]).not.toBeNull();
+    expect(place(1)?.[3]).toBeNull();
   });
 });
 

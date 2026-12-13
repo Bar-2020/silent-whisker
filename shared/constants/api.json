@@ -2,7 +2,10 @@
   "routes": {
     "GET /api/profile": { "rate_per_second": 2, "burst": 10 },
     "PATCH /api/profile": { "rate_per_second": 1, "burst": 2 },
-    "DELETE /api/profile": { "rate_per_second": 1, "burst": 2 }
+    "DELETE /api/profile": { "rate_per_second": 1, "burst": 2 },
+    "GET /api/spots": { "rate_per_second": 2, "burst": 10 },
+    "GET /api/spots/{id}": { "rate_per_second": 2, "burst": 10 },
+    "GET /api/search": { "rate_per_second": 5, "burst": 10 }
   },
   "lambda": { "memory_mb": 256, "timeout_seconds": 10, "log_retention_days": 30 },
   "update_profile": { "timeout_seconds": 20 },

@@ -26,7 +26,7 @@ import type { CostGuard } from '../shared/metered-call.types';
 import { updateProfileSettings } from '../shared/schemas/settings.schema';
 import type { UpdateProfileSettings } from '../shared/schemas/settings.schema';
 import type { UserRow, UserRowUpdate } from '../shared/schemas/user-row.schema';
-import { requireLiveMember } from '../shared/session';
+import { readCallingMember } from '../shared/session';
 import { buildProfileResponse, parseUserRow } from '../shared/users';
 import { CheckUnavailable, moderateText } from './moderate';
 import { MEMBER_STATUS } from '../../shared/constants/member-status';
@@ -50,7 +50,7 @@ const isCheckUnavailable = (error: unknown): boolean => error instanceof CheckUn
 
 /** A member with a row who is not banned: the live member of the token, or a refusal. */
 async function readActiveMember(event: ApiEvent, settings: UpdateProfileSettings) {
-  const { claims, user } = await requireLiveMember(event, db, settings.USERS_TABLE, true);
+  const { claims, user } = await readCallingMember(event, db, settings.USERS_TABLE, true);
   if (!user) throw new Refusal(refuse(STATUS_NOT_FOUND, 'NOT_FOUND'));
   if (user.status === MEMBER_STATUS.banned) throw new Refusal(refuse(STATUS_FORBIDDEN, 'BANNED'));
   return { claims, user };

@@ -66,6 +66,8 @@ export const profileResponseSchema = z.object({
   avatar_url: z.string().nullable(),
   show_google_photo: z.boolean(),
   status: z.enum(MEMBER_STATUS),
+  /** Public: every member sees the Admin badge (D-128). */
+  is_admin: z.boolean(),
   terms_accepted: z.boolean(),
 });
 export type ProfileResponse = z.infer<typeof profileResponseSchema>;
