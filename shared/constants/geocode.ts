@@ -18,3 +18,9 @@ export const GEOCODER_SLOT_TRIES = 3;
 
 /** Longer text is no address, and it keeps the cache key far under DynamoDB's 2 KB key limit. */
 export const GEOCODER_QUERY_MAX_LENGTH = 200;
+
+/** The lookup back from a point (D-123). */
+export const GEOCODER_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
+
+/** A point is rounded to this many decimals (about 11 m) to make the key of its cached address (docs/DATA.md). */
+export const GEOCODER_POINT_DECIMALS = 4;

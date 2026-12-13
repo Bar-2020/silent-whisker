@@ -1,5 +1,6 @@
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { STATUS_FORBIDDEN, STATUS_UNAUTHORIZED } from '../../shared/constants/http';
+import { MEMBER_STATUS } from '../../shared/constants/member-status';
 import { TERMS_VERSION } from '../../shared/constants/profile';
 import { Refusal, refuse, verifiedClaims } from './api';
 import type { ApiEvent } from './api.types';
@@ -35,13 +36,19 @@ export async function readCallingMember(
 /**
  * The caller's own row, for a route that needs the current terms accepted: every route but the
  * profile ones (R-36, D-69). Refuses as `readCallingMember` does, and when the terms are not accepted.
+ * A route that writes reads the row consistently and refuses a banned member (R-08), before the
+ * terms, so a banned member is told so (D-92).
  */
 export async function readMemberWithAcceptedTerms(
   event: ApiEvent,
   db: DynamoDBDocumentClient,
-  usersTable: string
+  usersTable: string,
+  forWrite = false
 ): Promise<UserRow> {
-  const { user } = await readCallingMember(event, db, usersTable);
+  const { user } = await readCallingMember(event, db, usersTable, forWrite);
+  if (forWrite && user?.status === MEMBER_STATUS.banned) {
+    throw new Refusal(refuse(STATUS_FORBIDDEN, 'BANNED'));
+  }
   if (user?.terms_version !== TERMS_VERSION) {
     throw new Refusal(refuse(STATUS_FORBIDDEN, 'TERMS_REQUIRED'));
   }

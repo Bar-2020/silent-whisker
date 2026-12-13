@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 const BACKEND = resolve(__dirname, '../backend');
 
-/** Scheduled jobs: no member calls them (a schedule does, INFRA-11, INFRA-12, INFRA-13), so they have no member to check. */
-const SCHEDULED_JOBS = ['update-cities', 'municipal-import'];
+/** Scheduled jobs: no member calls them (a schedule does, INFRA-11, INFRA-12, INFRA-13), so they have no member to check (PROF-30, D-117, D-140). */
+const SCHEDULED_JOBS = ['update-cities', 'municipal-import', 'recheck-spots'];
 
 /** Reads every handler as text, so a route added later is checked too (a handler test sees only today's). */
 describe('Handlers get their member through readCallingMember (PROF-30, D-109, R-22)', () => {
@@ -19,7 +19,7 @@ describe('Handlers get their member through readCallingMember (PROF-30, D-109, R
 
   it('finds the handlers it is supposed to check', () => {
     expect(handlers.map((handler) => handler.name)).toEqual(
-      expect.arrayContaining(['get-profile', 'update-profile', 'delete-profile'])
+      expect.arrayContaining(['get-profile', 'update-profile', 'delete-profile', 'create-spot'])
     );
   });
 
