@@ -386,6 +386,12 @@ async function settle<T>(run: Promise<T>): Promise<T> {
   void run.then(markSettled, markSettled);
   let waited = 0;
   while (!state.settled) {
+    // No timer waits: the run is busy with real work (unzipping a spreadsheet), which takes a
+    // slower machine more turns. The clock must not move meanwhile, or the run is out of time.
+    if (vi.getTimerCount() === 0) {
+      await new Promise((resolve) => setImmediate(resolve));
+      continue;
+    }
     if (waited > MAX_FAKE_RUN_MS) throw new Error('the run did not finish');
     await vi.advanceTimersByTimeAsync(MUNICIPAL_WRITE_INTERVAL_MS);
     waited += MUNICIPAL_WRITE_INTERVAL_MS;
