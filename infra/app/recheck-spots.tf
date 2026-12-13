@@ -63,3 +63,19 @@ resource "aws_lambda_permission" "recheck_spots_rule" {
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.recheck_spots.arn
 }
+
+# One failed run in a day emails the owner through the alert topic (D-52). A run that stops because
+# the check could not run is not a failure.
+resource "aws_cloudwatch_metric_alarm" "recheck_spots_failed" {
+  alarm_name          = "silent-whisker-recheck-spots-failed"
+  namespace           = "AWS/Lambda"
+  metric_name         = "Errors"
+  dimensions          = { FunctionName = module.recheck_spots.function.function_name }
+  statistic           = "Sum"
+  period              = 86400
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.cost_alerts.arn]
+}

@@ -117,3 +117,25 @@ run "the_recheck_function_gets_its_settings_and_five_minutes" {
     error_message = "A run takes at most 50 checks of up to 4 seconds each, so it gets 5 minutes."
   }
 }
+
+run "a_failed_run_emails_the_owner" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.recheck_spots_failed.namespace == "AWS/Lambda" &&
+      aws_cloudwatch_metric_alarm.recheck_spots_failed.metric_name == "Errors" &&
+      aws_cloudwatch_metric_alarm.recheck_spots_failed.dimensions["FunctionName"] == module.recheck_spots.function.function_name &&
+      aws_cloudwatch_metric_alarm.recheck_spots_failed.threshold == 1 &&
+      aws_cloudwatch_metric_alarm.recheck_spots_failed.period == 86400 &&
+      aws_cloudwatch_metric_alarm.recheck_spots_failed.comparison_operator == "GreaterThanOrEqualToThreshold" &&
+      aws_cloudwatch_metric_alarm.recheck_spots_failed.treat_missing_data == "notBreaching"
+    )
+    error_message = "One error of the re-check function in a day is an alarm; a day without data is not."
+  }
+
+  assert {
+    condition     = contains(aws_cloudwatch_metric_alarm.recheck_spots_failed.alarm_actions, aws_sns_topic.cost_alerts.arn)
+    error_message = "The alarm publishes to the alert topic the owner's email is subscribed to."
+  }
+}
