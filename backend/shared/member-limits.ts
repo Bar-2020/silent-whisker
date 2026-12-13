@@ -1,9 +1,14 @@
 import { STATUS_TOO_MANY_REQUESTS } from '../../shared/constants/http';
-import { WRITES_PER_DAY } from '../../shared/constants/limits';
+import {
+  ADMIN_WRITES_PER_DAY,
+  NEW_SPOTS_PER_DAY,
+  WRITES_PER_DAY,
+} from '../../shared/constants/limits';
 import { PROFILE_SAVES_PER_DAY } from '../../shared/constants/profile';
 import { Refusal, rateLimited } from './api';
 import { giveBackDailyAllowance, secondsUntilNextUtcDay, takeDailyAllowance } from './metered-call';
 import type { CounterTable } from './metered-call.types';
+import type { UserRow } from './schemas/user-row.schema';
 
 /** A per-member daily limit: its counter's name (DATA.md), how many a day, and the answer past it. */
 export interface MemberLimit {
@@ -12,10 +17,17 @@ export interface MemberLimit {
   readonly code: string;
 }
 
-export const WRITE_BUDGET: MemberLimit = {
+/** The day's writes over every route (R-21); an admin's budget is bigger so the limits of their own actions can be reached (D-131). */
+export const writeBudgetOf = (user: Pick<UserRow, 'is_admin'>): MemberLimit => ({
   name: 'write_budget',
-  max: WRITES_PER_DAY,
+  max: user.is_admin ? ADMIN_WRITES_PER_DAY : WRITES_PER_DAY,
   code: 'RATE_LIMITED',
+});
+
+export const NEW_SPOT: MemberLimit = {
+  name: 'new_spots',
+  max: NEW_SPOTS_PER_DAY,
+  code: 'DAILY_LIMIT',
 };
 
 export const PROFILE_SAVE: MemberLimit = {

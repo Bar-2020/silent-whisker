@@ -11,6 +11,7 @@ locals {
     "GET /api/spots"      = module.get_spots.function
     "GET /api/spots/{id}" = module.get_spot.function
     "GET /api/search"     = module.search_spots.function
+    "POST /api/spots"     = module.create_spot.function
   }
 }
 

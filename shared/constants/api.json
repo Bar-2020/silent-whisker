@@ -5,10 +5,13 @@
     "DELETE /api/profile": { "rate_per_second": 1, "burst": 2 },
     "GET /api/spots": { "rate_per_second": 2, "burst": 10 },
     "GET /api/spots/{id}": { "rate_per_second": 2, "burst": 10 },
-    "GET /api/search": { "rate_per_second": 5, "burst": 10 }
+    "GET /api/search": { "rate_per_second": 5, "burst": 10 },
+    "POST /api/spots": { "rate_per_second": 1, "burst": 2 }
   },
   "lambda": { "memory_mb": 256, "timeout_seconds": 10, "log_retention_days": 30 },
   "update_profile": { "timeout_seconds": 20 },
+  "create_spot": { "timeout_seconds": 30 },
+  "recheck_spots": { "timeout_seconds": 300, "schedule": "cron(0 * * * ? *)" },
   "update_cities": { "timeout_seconds": 60, "schedule": "cron(0 3 1 * ? *)" },
   "municipal_import": { "timeout_seconds": 900, "schedule": "cron(0 3 2 * ? *)" }
 }
