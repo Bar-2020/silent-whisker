@@ -14,7 +14,7 @@ import { readSettings } from '../shared/env';
 import { deleteProfileSettings } from '../shared/schemas/settings.schema';
 import { userRowSchema } from '../shared/schemas/user-row.schema';
 import type { UserRow } from '../shared/schemas/user-row.schema';
-import { requireLiveMember } from '../shared/session';
+import { readCallingMember } from '../shared/session';
 import type { AccountDeletion } from './handler.types';
 import { MEMBER_STATUS } from '../../shared/constants/member-status';
 
@@ -77,7 +77,7 @@ const answer = (deleted: boolean): ApiResult => reply(STATUS_OK, { deleted });
 export async function handler(event: ApiEvent): Promise<ApiResult> {
   try {
     const settings = readSettings(deleteProfileSettings);
-    const { claims } = await requireLiveMember(event, db, settings.USERS_TABLE, true);
+    const { claims } = await readCallingMember(event, db, settings.USERS_TABLE, true);
     const username = claims['cognito:username'];
     if (!username) return refuse(STATUS_UNAUTHORIZED, 'UNAUTHORIZED');
     const { confirm } = parseBody(profileDeleteSchema, event.body);

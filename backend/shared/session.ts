@@ -8,7 +8,7 @@ import type { UserRow } from './schemas/user-row.schema';
 import { readUserRow } from './users';
 
 /** The member a request is from: the verified token, and their row (none until the first `GET /profile`). */
-export interface LiveMember {
+export interface CallingMember {
   readonly claims: IdTokenClaims;
   readonly user: UserRow | undefined;
 }
@@ -18,12 +18,12 @@ export interface LiveMember {
  * and the account must not be deleted: a token stays valid at the API's front door until it
  * expires, so a deleted account's token is refused here, by every route.
  */
-export async function requireLiveMember(
+export async function readCallingMember(
   event: ApiEvent,
   db: DynamoDBDocumentClient,
   usersTable: string,
   consistent = false
-): Promise<LiveMember> {
+): Promise<CallingMember> {
   const claims = verifiedClaims(event);
   if (!claims) throw new Refusal(refuse(STATUS_UNAUTHORIZED, 'UNAUTHORIZED'));
   const user = await readUserRow(db, usersTable, claims.sub, consistent);
@@ -32,8 +32,16 @@ export async function requireLiveMember(
   return { claims, user };
 }
 
-/** Every route but the profile ones needs the current terms accepted (R-36, D-69). */
-export function requireAcceptedTerms({ user }: LiveMember): UserRow {
+/**
+ * The caller's own row, for a route that needs the current terms accepted: every route but the
+ * profile ones (R-36, D-69). Refuses as `readCallingMember` does, and when the terms are not accepted.
+ */
+export async function readMemberWithAcceptedTerms(
+  event: ApiEvent,
+  db: DynamoDBDocumentClient,
+  usersTable: string
+): Promise<UserRow> {
+  const { user } = await readCallingMember(event, db, usersTable);
   if (user?.terms_version !== TERMS_VERSION) {
     throw new Refusal(refuse(STATUS_FORBIDDEN, 'TERMS_REQUIRED'));
   }
