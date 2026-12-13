@@ -6,11 +6,11 @@ import type { MapSpotRow } from './schemas/spot-row.schema';
 import type { UserRow } from './schemas/user-row.schema';
 
 /** Whether a kittens report still shows (R-35): worked out when the server answers, no job. */
-export const isKittensSeenActive = (seenAt: string | undefined, now: Date): boolean =>
+export const isKittensReportActive = (seenAt: string | undefined, now = new Date()): boolean =>
   seenAt !== undefined && now.getTime() - Date.parse(seenAt) < KITTENS_SEEN_DURATION_MS;
 
 /** How `canMemberSeeSpot` sees the caller of a spot (R-03). */
-export const viewerOf = (
+export const buildSpotViewer = (
   spot: Pick<MapSpotRow, 'created_by'>,
   user: UserRow,
   position?: GeoPoint & { accuracy_m?: number }
@@ -20,32 +20,32 @@ export const viewerOf = (
   position,
 });
 
-const orNull = <T>(value: T | undefined): T | null => value ?? null;
+const nullIfMissing = <T>(value: T | undefined): T | null => value ?? null;
 
 /** One spot as the app gets it: named field by field, so nothing outside `Spot` can leave (PRIV-02). */
-export function toSpot(row: MapSpotRow, viewer: MemberViewingSpot, now: Date): Spot {
-  const forStaff = viewer.isCreator || viewer.isAdmin;
+export function buildSpotResponse(spotRow: MapSpotRow, viewer: MemberViewingSpot): Spot {
+  const isCreatorOrAdmin = viewer.isCreator || viewer.isAdmin;
   return {
-    spot_id: row.spot_id,
-    spot_name: row.spot_name,
-    address: row.address,
-    lat: row.lat,
-    lng: row.lng,
-    active: row.active,
-    data_source: row.data_source,
-    spot_status: row.spot_status,
+    spot_id: spotRow.spot_id,
+    spot_name: spotRow.spot_name,
+    address: spotRow.address,
+    lat: spotRow.lat,
+    lng: spotRow.lng,
+    active: spotRow.active,
+    data_source: spotRow.data_source,
+    spot_status: spotRow.spot_status,
     is_creator: viewer.isCreator,
-    point_precision: orNull(row.point_precision),
-    reviewed_at: forStaff ? orNull(row.reviewed_at) : null,
-    inactive_requested: forStaff && row.inactive_requested,
-    photo_waiting_for_admin: forStaff && row.photo_awaiting_admin !== undefined,
+    point_precision: nullIfMissing(spotRow.point_precision),
+    reviewed_at: isCreatorOrAdmin ? nullIfMissing(spotRow.reviewed_at) : null,
+    inactive_requested: isCreatorOrAdmin && spotRow.inactive_requested,
+    photo_waiting_for_admin: isCreatorOrAdmin && spotRow.photo_awaiting_admin !== undefined,
     // Photo links come with the photo bucket (D-138); no spot has a photo before that.
     photo_url: null,
-    kittens_seen: isKittensSeenActive(row.kittens_seen_at, now),
-    last_fed_at: orNull(row.last_fed_at),
-    last_fed_amount: orNull(row.last_fed_amount),
-    last_watered_at: orNull(row.last_watered_at),
-    food_empty_at: orNull(row.food_empty_at),
-    water_empty_at: orNull(row.water_empty_at),
+    kittens_seen: isKittensReportActive(spotRow.kittens_seen_at),
+    last_fed_at: nullIfMissing(spotRow.last_fed_at),
+    last_fed_amount: nullIfMissing(spotRow.last_fed_amount),
+    last_watered_at: nullIfMissing(spotRow.last_watered_at),
+    food_empty_at: nullIfMissing(spotRow.food_empty_at),
+    water_empty_at: nullIfMissing(spotRow.water_empty_at),
   };
 }

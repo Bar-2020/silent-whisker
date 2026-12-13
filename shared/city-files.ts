@@ -4,7 +4,7 @@
 import { CITY_POSITION_DECIMALS } from './constants/cities.ts';
 import { LANGUAGES } from './constants/languages.ts';
 import { ISRAEL_BOUNDS } from './constants/municipal.ts';
-import { inBox } from './geo/in-box.ts';
+import { checkIfInMapBox } from './geo/in-box.ts';
 import { itmToPoint } from './geo/itm.ts';
 import type { LanguageCode } from './constants/languages.ts';
 import { titleCase, trimOrNull } from './text.ts';
@@ -52,7 +52,7 @@ const rounded = (degrees: number): number => Number(degrees.toFixed(CITY_POSITIO
 function positionOf({ X, Y }: GovRecord): CityPosition | null {
   if (!isGridNumber(X) || !isGridNumber(Y)) return null;
   const point = itmToPoint(X, Y);
-  return inBox(point, ISRAEL_BOUNDS) ? [rounded(point.lat), rounded(point.lng)] : null;
+  return checkIfInMapBox(point, ISRAEL_BOUNDS) ? [rounded(point.lat), rounded(point.lng)] : null;
 }
 
 /** A place needs a code, a Hebrew and an English name to be listed. */

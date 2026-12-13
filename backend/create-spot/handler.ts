@@ -6,7 +6,7 @@ import { CUSTOM_SPOT_DATA_SOURCE, NEW_SPOT_DEADLINE_MS } from '../../shared/cons
 import { geoCellOfPoint } from '../../shared/geo/geo-cells';
 import { spotCreateSchema } from '../../shared/schemas/spot-create.schema';
 import { hasVisibleCharacter } from '../../shared/text';
-import { parseBody, refuse, Refusal, reply, route } from '../shared/api';
+import { createRouteHandler, parseBody, refuse, Refusal, reply } from '../shared/api';
 import {
   isDailyLimitRefusal,
   NEW_SPOT,
@@ -19,8 +19,8 @@ import { newId } from '../shared/new-id';
 import { spotRowSchema } from '../shared/schemas/spot-row.schema';
 import type { SpotRow } from '../shared/schemas/spot-row.schema';
 import { createSpotSettings } from '../shared/schemas/settings.schema';
-import { requireAcceptedTerms, requireLiveMember, requireNotBanned } from '../shared/session';
-import { toSpot, viewerOf } from '../shared/spot-answer';
+import { readMemberWithAcceptedTerms } from '../shared/session';
+import { buildSpotResponse, buildSpotViewer } from '../shared/spot-answer';
 import { withinTime } from '../shared/with-deadline';
 import type { CreateSpotContext } from './create-spot.types';
 import { locate, NothingSpent, whereaboutsOf } from './locate';
@@ -70,11 +70,9 @@ async function makeSpot(context: CreateSpotContext): Promise<SpotRow> {
   return row;
 }
 
-export const handler = route(createSpotSettings, async (event, settings) => {
+export const handler = createRouteHandler(createSpotSettings, async (event, settings) => {
   const startedAt = Date.now();
-  const member = await requireLiveMember(event, db, settings.USERS_TABLE, true);
-  requireNotBanned(member);
-  const user = requireAcceptedTerms(member);
+  const user = await readMemberWithAcceptedTerms(event, db, settings.USERS_TABLE, true);
   const request = parseBody(spotCreateSchema, event.body);
   const name = request.name ?? '';
   if (!hasVisibleCharacter(name)) throw new Refusal(refuse(STATUS_BAD_REQUEST, 'NAME_REQUIRED'));
@@ -105,5 +103,5 @@ export const handler = route(createSpotSettings, async (event, settings) => {
       ),
     isDailyLimitRefusal
   );
-  return reply(STATUS_OK, toSpot(row, viewerOf(row, user), context.now));
+  return reply(STATUS_OK, buildSpotResponse(row, buildSpotViewer(row, user)));
 });

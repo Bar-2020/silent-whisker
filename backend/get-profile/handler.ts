@@ -8,7 +8,7 @@ import { readSettings } from '../shared/env';
 import { getProfileSettings } from '../shared/schemas/settings.schema';
 import type { IdTokenClaims } from '../shared/schemas/claims.schema';
 import type { UserRow } from '../shared/schemas/user-row.schema';
-import { requireLiveMember } from '../shared/session';
+import { readCallingMember } from '../shared/session';
 import { buildProfileResponse, readUserRow } from '../shared/users';
 import type { Member } from './handler.types';
 import { MEMBER_STATUS } from '../../shared/constants/member-status';
@@ -97,7 +97,7 @@ async function loadUser(
 export async function handler(event: ApiEvent): Promise<ApiResult> {
   try {
     const { USERS_TABLE } = readSettings(getProfileSettings);
-    const { claims, user } = await requireLiveMember(event, db, USERS_TABLE);
+    const { claims, user } = await readCallingMember(event, db, USERS_TABLE);
     const profile = await loadUser(USERS_TABLE, memberFrom(claims), user);
     // A delete that landed after the read above: the account is gone, so is the token (D-109).
     if (profile.deleted_at !== undefined) return refuse(STATUS_UNAUTHORIZED, 'UNAUTHORIZED');

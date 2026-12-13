@@ -47,7 +47,7 @@ const isRecentlyRejected = (reviewedAt: string | null | undefined, now: Date): b
 export function canMemberSeeSpot(
   spot: SpotVisibilityFields,
   viewer: MemberViewingSpot,
-  now: Date
+  now = new Date()
 ): boolean {
   if (spot.spot_status === 'removed') return false;
   if (viewer.isCreator) {

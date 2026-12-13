@@ -1,4 +1,6 @@
-// The form a name and a query are compared in (D-127), so that spellings of one word meet.
+// The form a name and a query are compared in (D-127), so that spellings of one word meet. Search
+// matches spot names only: each stored name goes through here when the list is loaded, and so does
+// the typed text, so nothing stored changes.
 
 /** Hebrew cantillation marks and points (U+0591 to U+05BD and the rest of that block). */
 const HEBREW_MARKS = /[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]/gu;

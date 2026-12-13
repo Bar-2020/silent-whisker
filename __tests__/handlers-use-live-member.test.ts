@@ -8,7 +8,7 @@ const BACKEND = resolve(__dirname, '../backend');
 const SCHEDULED_JOBS = ['update-cities', 'municipal-import', 'recheck-spots'];
 
 /** Reads every handler as text, so a route added later is checked too (a handler test sees only today's). */
-describe('Handlers get their member through requireLiveMember (PROF-30, D-109, R-22)', () => {
+describe('Handlers get their member through readCallingMember (PROF-30, D-109, R-22)', () => {
   const handlers = readdirSync(BACKEND, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !SCHEDULED_JOBS.includes(entry.name))
     .filter((entry) => existsSync(join(BACKEND, entry.name, 'handler.ts')))
@@ -22,8 +22,9 @@ describe('Handlers get their member through requireLiveMember (PROF-30, D-109, R
       expect.arrayContaining(['get-profile', 'update-profile', 'delete-profile', 'create-spot'])
     );
   });
-  it.each(handlers)('$name calls requireLiveMember', ({ text }) => {
-    expect(text).toContain('requireLiveMember(');
+
+  it.each(handlers)('$name calls readCallingMember or readMemberWithAcceptedTerms', ({ text }) => {
+    expect(text).toMatch(/\b(?:readCallingMember|readMemberWithAcceptedTerms)\(/u);
   });
 
   it.each(handlers)('$name never calls verifiedClaims itself', ({ text }) => {
